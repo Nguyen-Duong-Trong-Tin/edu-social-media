@@ -12,6 +12,7 @@ import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.exceptions.ForbiddenException;
 import com.eduSocialMedia.exceptions.UnauthorizedException;
 import com.eduSocialMedia.utils.JwtUtil;
+import com.eduSocialMedia.utils.PermissionUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,13 +20,16 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Authenticates /v1/** requests before argument resolution, so @CurrentUser can use the result.
  * Endpoints must opt in with @Auth or @PublicApi; a forgotten annotation is rejected instead of being public.
+ * ACCOUNT callers must also hold every permission code listed in @Auth(permissions = ...).
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
   private final JwtUtil jwtUtil;
+  private final PermissionUtil permissionUtil;
 
-  AuthInterceptor(JwtUtil jwtUtil) {
+  AuthInterceptor(JwtUtil jwtUtil, PermissionUtil permissionUtil) {
     this.jwtUtil = jwtUtil;
+    this.permissionUtil = permissionUtil;
   }
 
   @Override
@@ -57,7 +61,14 @@ public class AuthInterceptor implements HandlerInterceptor {
       throw new ForbiddenException();
     }
 
-    request.setAttribute(AuthPrincipal.ATTRIBUTE, new AuthPrincipal(data.get("email"), role));
+    String subject = data.get("email");
+    String[] requiredPermissions = auth.permissions();
+    if (role == AuthTypeEnum.ACCOUNT && requiredPermissions.length > 0
+        && !this.permissionUtil.getAccountPermissionCodes(subject).containsAll(Arrays.asList(requiredPermissions))) {
+      throw new ForbiddenException();
+    }
+
+    request.setAttribute(AuthPrincipal.ATTRIBUTE, new AuthPrincipal(subject, role));
     return true;
   }
 }

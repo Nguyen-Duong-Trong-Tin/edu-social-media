@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.userArticles.UserArticleCreateDto;
@@ -35,33 +36,33 @@ public class AdminUserArticleController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_POST)
   public ResponseEntity<ResponseDto<UserArticleResponseDto>> create(@Valid @RequestBody UserArticleCreateDto createDto) {
     return this.userArticleService.create(createDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_POST)
   public ResponseEntity<ResponseDto<UserArticleResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody UserArticleUpdateDto updateDto) {
     return this.userArticleService.update(id, updateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_POST)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.userArticleService.delete(id);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_POSTS)
   public ResponseEntity<ResponseDto<ResponseSpecification<UserArticleResponseDto>>> find(UserArticleFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.userArticleService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_POSTS)
   public ResponseEntity<ResponseDto<UserArticleResponseDto>> findById(@PathVariable Long id) {
     return this.userArticleService.findById(id);
   }

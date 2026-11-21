@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.roles.RoleAddPermissionsDto;
@@ -38,51 +39,51 @@ public class AdminRoleController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_ROLES)
   public ResponseEntity<ResponseDto<RoleResponseDto>> create(@Valid @RequestBody RoleCreateDto roleCreateDto) {
     return this.roleService.create(roleCreateDto);
   }
 
   @PostMapping("/{id}/permissions")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.ASSIGN_PERMISSIONS)
   public ResponseEntity<ResponseDto<RoleResponseDto>> addPermissions(@PathVariable Long id, @Valid @RequestBody RoleAddPermissionsDto roleAddPermissionsDto) {
     return this.roleService.addPermissions(id, roleAddPermissionsDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_ROLES)
   public ResponseEntity<ResponseDto<RoleResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody RoleUpdateDto roleUpdateDto) {
     return this.roleService.update(id, roleUpdateDto);
   }
 
   @PatchMapping("/{id}/permissions")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.ASSIGN_PERMISSIONS)
   public ResponseEntity<ResponseDto<RoleResponseDto>> replacePermissions(@PathVariable Long id, @Valid @RequestBody RoleReplacePermissionsDto roleReplacePermissionsDto) {
     return this.roleService.replacePermissions(id, roleReplacePermissionsDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_ROLES)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.roleService.delete(id);
   }
 
   @DeleteMapping("/{id}/permissions")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.ASSIGN_PERMISSIONS)
   public ResponseEntity<ResponseDto<RoleResponseDto>> removePermissions(@PathVariable Long id, @Valid @RequestBody RoleRemovePermissionsDto roleRemovePermissionsDto) {
     return this.roleService.removePermissions(id, roleRemovePermissionsDto);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_ROLES)
   public ResponseEntity<ResponseDto<ResponseSpecification<RoleResponseDto>>> find(RoleFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.roleService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_ROLES)
   public ResponseEntity<ResponseDto<RoleResponseDto>> findById(@PathVariable Long id) {
     return this.roleService.findById(id);
   }

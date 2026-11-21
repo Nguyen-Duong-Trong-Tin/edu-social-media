@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groups.GroupCreateDto;
@@ -35,33 +36,33 @@ public class ClientGroupController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_GROUPS)
   public ResponseEntity<ResponseDto<GroupResponseDto>> create(@Valid @RequestBody GroupCreateDto groupCreateDto) {
     return this.groupService.create(groupCreateDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_GROUPS)
   public ResponseEntity<ResponseDto<GroupResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody GroupUpdateDto groupUpdateDto) {
     return this.groupService.update(id, groupUpdateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_GROUPS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.groupService.delete(id);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER })
+  @Auth(value = { AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER }, permissions = PermissionCode.VIEW_GROUPS)
   public ResponseEntity<ResponseDto<ResponseSpecification<GroupResponseDto>>> find(GroupFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.groupService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER })
+  @Auth(value = { AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER }, permissions = PermissionCode.VIEW_GROUPS)
   public ResponseEntity<ResponseDto<GroupResponseDto>> findById(@PathVariable Long id) {
     return this.groupService.findById(id);
   }

@@ -30,4 +30,7 @@ public class SettingSidebarLinkCreateDto {
   private Boolean isExact = false;
 
   private Integer sortOrder;
+
+  @Size(max = 100, message = "Permission code maximum length is 100 characters")
+  private String permissionCode;
 }

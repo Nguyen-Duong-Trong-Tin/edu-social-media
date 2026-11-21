@@ -1,5 +1,6 @@
 package com.eduSocialMedia.services.admin.impls;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,23 +22,34 @@ import com.eduSocialMedia.dtos.roles.RoleRemovePermissionsDto;
 import com.eduSocialMedia.dtos.roles.RoleReplacePermissionsDto;
 import com.eduSocialMedia.dtos.roles.RoleResponseDto;
 import com.eduSocialMedia.dtos.roles.RoleUpdateDto;
+import com.eduSocialMedia.repositories.AccountRepository;
 import com.eduSocialMedia.repositories.PermissionRepository;
 import com.eduSocialMedia.repositories.RoleRepository;
+import com.eduSocialMedia.repositories.entities.AccountEntity;
 import com.eduSocialMedia.repositories.entities.PermissionEntity;
 import com.eduSocialMedia.repositories.entities.RoleEntity;
 import com.eduSocialMedia.services.admin.AdminRoleService;
+import com.eduSocialMedia.utils.PermissionUtil;
+import com.eduSocialMedia.utils.SecurityUtil;
 
 @Service("adminRoleServiceImpl")
 public class AdminRoleServiceImpl implements AdminRoleService {
   private final RoleConverter roleConverter;
   private final RoleRepository roleRepository;
   private final PermissionRepository permissionRepository;
+  private final AccountRepository accountRepository;
+  private final PermissionUtil permissionUtil;
+  private final SecurityUtil securityUtil;
 
   AdminRoleServiceImpl(RoleConverter roleConverter, RoleRepository roleRepository,
-      PermissionRepository permissionRepository) {
+      PermissionRepository permissionRepository, AccountRepository accountRepository, PermissionUtil permissionUtil,
+      SecurityUtil securityUtil) {
     this.roleConverter = roleConverter;
     this.roleRepository = roleRepository;
     this.permissionRepository = permissionRepository;
+    this.accountRepository = accountRepository;
+    this.permissionUtil = permissionUtil;
+    this.securityUtil = securityUtil;
   }
 
   @Override
@@ -67,10 +79,16 @@ public class AdminRoleServiceImpl implements AdminRoleService {
       return ResponseDto.notFound("Some permissions not found");
     }
 
+    List<String> errors = checkPermissionChange(roleEntity, permissionEntities);
+    if (errors != null) {
+      return ResponseDto.forbidden(errors);
+    }
+
     Set<PermissionEntity> permissionsToAdd = new HashSet<>(permissionEntities);
     roleEntity.getPermissions().addAll(permissionsToAdd);
 
     roleEntity = this.roleRepository.save(roleEntity);
+    this.permissionUtil.evictAll();
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
@@ -107,10 +125,16 @@ public class AdminRoleServiceImpl implements AdminRoleService {
       return ResponseDto.notFound("Some permissions not found");
     }
 
+    List<String> errors = checkPermissionChange(roleEntity, permissionEntities);
+    if (errors != null) {
+      return ResponseDto.forbidden(errors);
+    }
+
     Set<PermissionEntity> newPermissions = new HashSet<>(permissionEntities);
     roleEntity.setPermissions(newPermissions);
 
     roleEntity = this.roleRepository.save(roleEntity);
+    this.permissionUtil.evictAll();
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
@@ -123,6 +147,10 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 
     if (roleEntity == null) {
       return ResponseDto.notFound("Role not found");
+    }
+
+    if (this.accountRepository.existsByRoleId(id)) {
+      return ResponseDto.badRequest(List.of("Role is assigned to accounts and cannot be deleted"));
     }
 
     this.roleRepository.delete(roleEntity);
@@ -144,10 +172,16 @@ public class AdminRoleServiceImpl implements AdminRoleService {
       return ResponseDto.notFound("Some permissions not found");
     }
 
+    List<String> errors = checkPermissionChange(roleEntity, List.of());
+    if (errors != null) {
+      return ResponseDto.forbidden(errors);
+    }
+
     Set<PermissionEntity> permissionsToRemove = new HashSet<>(permissionEntities);
     roleEntity.getPermissions().removeAll(permissionsToRemove);
 
     roleEntity = this.roleRepository.save(roleEntity);
+    this.permissionUtil.evictAll();
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
@@ -188,5 +222,29 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
+  }
+
+  /**
+   * Prevents privilege escalation through role permissions: the caller cannot change its own role,
+   * a role holding permissions the caller lacks, or grant permissions it does not have.
+   * Returns the errors, or null if the change is allowed.
+   */
+  private List<String> checkPermissionChange(RoleEntity roleEntity, Collection<PermissionEntity> granted) {
+    String userName = this.securityUtil.getPrincipal().subject();
+    AccountEntity me = this.accountRepository.findByUserName(userName).orElseThrow();
+    if (me.getRole().getId().equals(roleEntity.getId())) {
+      return List.of("You cannot change the permissions of your own role");
+    }
+
+    Set<String> myPermissions = this.permissionUtil.getAccountPermissionCodes(userName);
+    if (!myPermissions.containsAll(this.permissionUtil.getRolePermissionCodes(roleEntity.getId()))) {
+      return List.of("You cannot change a role that has permissions you do not have");
+    }
+
+    if (granted.stream().anyMatch(permission -> !myPermissions.contains(permission.getCode()))) {
+      return List.of("You cannot grant permissions you do not have");
+    }
+
+    return null;
   }
 }

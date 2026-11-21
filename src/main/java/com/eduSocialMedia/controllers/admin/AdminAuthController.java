@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.eduSocialMedia.annotations.Auth;
 import com.eduSocialMedia.annotations.PublicApi;
 import com.eduSocialMedia.dtos.ResponseDto;
-import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
+import com.eduSocialMedia.dtos.accounts.AccountMeResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthRefreshTokenDto;
@@ -44,7 +44,7 @@ public class AdminAuthController {
 
   @PostMapping("/me")
   @Auth({ AuthTypeEnum.ACCOUNT })
-  public ResponseEntity<ResponseDto<AccountResponseDto>> me() {
+  public ResponseEntity<ResponseDto<AccountMeResponseDto>> me() {
     return this.authService.me();
   }
 

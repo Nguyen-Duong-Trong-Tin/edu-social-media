@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.chatMessages.ChatMessageCreateDto;
@@ -35,34 +36,34 @@ public class AdminChatMessageController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_CHATS)
   public ResponseEntity<ResponseDto<ChatMessageResponseDto>> create(
       @Valid @RequestBody ChatMessageCreateDto createDto) {
     return this.chatMessageService.create(createDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_CHATS)
   public ResponseEntity<ResponseDto<ChatMessageResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody ChatMessageUpdateDto updateDto) {
     return this.chatMessageService.update(id, updateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_CHATS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.chatMessageService.delete(id);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_CHATS)
   public ResponseEntity<ResponseDto<ResponseSpecification<ChatMessageResponseDto>>> find(ChatMessageFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.chatMessageService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_CHATS)
   public ResponseEntity<ResponseDto<ChatMessageResponseDto>> findById(@PathVariable Long id) {
     return this.chatMessageService.findById(id);
   }

@@ -53,6 +53,14 @@ public class ResponseDto<T> {
         .build());
   }
 
+  public static <T> ResponseEntity<ResponseDto<T>> forbidden(List<String> errors) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDto.<T>builder()
+        .status(403)
+        .message("Forbidden")
+        .errors(errors)
+        .build());
+  }
+
   public static <T> ResponseEntity<ResponseDto<T>> notFound(String message) {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ResponseDto.<T>builder()
         .status(404)

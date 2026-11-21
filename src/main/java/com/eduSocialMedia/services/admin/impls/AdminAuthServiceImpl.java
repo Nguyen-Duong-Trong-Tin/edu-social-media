@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.eduSocialMedia.converters.AccountConverter;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
-import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
+import com.eduSocialMedia.dtos.accounts.AccountMeResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthRefreshTokenDto;
@@ -22,6 +22,7 @@ import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.AccountEntity;
 import com.eduSocialMedia.services.admin.AdminAuthService;
 import com.eduSocialMedia.utils.JwtUtil;
+import com.eduSocialMedia.utils.PermissionUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,17 +35,19 @@ public class AdminAuthServiceImpl implements AdminAuthService {
   private final JwtUtil jwtUtil;
   private final AccountRepository accountRepository;
   private final TokenVersionUtil tokenVersionUtil;
+  private final PermissionUtil permissionUtil;
 
   AdminAuthServiceImpl(HttpServletRequest request, AccountConverter accountConverter, UserConverter userConverter,
       PasswordEncoder passwordEncoder,
       JwtUtil jwtUtil, AccountRepository accountRepository, UserRepository userRepository,
-      TokenVersionUtil tokenVersionUtil) {
+      TokenVersionUtil tokenVersionUtil, PermissionUtil permissionUtil) {
     this.request = request;
     this.accountConverter = accountConverter;
     this.passwordEncoder = passwordEncoder;
     this.jwtUtil = jwtUtil;
     this.accountRepository = accountRepository;
     this.tokenVersionUtil = tokenVersionUtil;
+    this.permissionUtil = permissionUtil;
   }
 
   @Override
@@ -103,7 +106,7 @@ public class AdminAuthServiceImpl implements AdminAuthService {
 
   @Override
   @Transactional(readOnly = true)
-  public ResponseEntity<ResponseDto<AccountResponseDto>> me() {
+  public ResponseEntity<ResponseDto<AccountMeResponseDto>> me() {
     String authHeader = request.getHeader("Authorization");
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseDto.unauthorized();
@@ -124,7 +127,8 @@ public class AdminAuthServiceImpl implements AdminAuthService {
       return ResponseDto.notFound("User not found");
     }
 
-    return ResponseDto.success(this.accountConverter.toAccountResponseDto(accountEntity));
+    return ResponseDto.success(this.accountConverter.toAccountMeResponseDto(accountEntity,
+        this.permissionUtil.getAccountPermissionCodes(userName)));
   }
 
   @Override

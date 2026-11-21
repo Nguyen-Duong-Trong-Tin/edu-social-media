@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
@@ -39,39 +40,39 @@ public class ClientUserController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> create(@Valid @RequestBody UserCreateDto userCreateDto) {
     return this.userService.create(userCreateDto);
   }
 
   @PostMapping("/upload")
-  @Auth({ AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER })
+  @Auth(value = { AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER }, permissions = PermissionCode.EDIT_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> upload(@Valid @ModelAttribute UserUploadDto userUploadDto, @RequestParam MultipartFile file) {
     return this.userService.upload(userUploadDto, file);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER })
+  @Auth(value = { AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER }, permissions = PermissionCode.EDIT_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody UserUpdateDto userUpdateDto) {
     return this.userService.update(id, userUpdateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_USERS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.userService.delete(id);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_USERS)
   public ResponseEntity<ResponseDto<ResponseSpecification<UserResponseDto>>> find(UserFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.userService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> findById(@PathVariable Long id) {
     return this.userService.findById(id);
   }

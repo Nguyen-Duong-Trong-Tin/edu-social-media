@@ -29,7 +29,23 @@ INSERT INTO permissions (name, code, category, created_at, updated_at) VALUES
 ('View Settings', 'PERM_VIEW_SETTINGS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Edit Settings', 'PERM_EDIT_SETTINGS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('View Reports', 'PERM_VIEW_REPORTS', 'Analytics', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Export Data', 'PERM_EXPORT_DATA', 'Analytics', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+('Export Data', 'PERM_EXPORT_DATA', 'Analytics', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('View Accounts', 'PERM_VIEW_ACCOUNTS', 'Account Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Create Accounts', 'PERM_CREATE_ACCOUNTS', 'Account Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Edit Accounts', 'PERM_EDIT_ACCOUNTS', 'Account Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Delete Accounts', 'PERM_DELETE_ACCOUNTS', 'Account Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('View Groups', 'PERM_VIEW_GROUPS', 'Group Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Create Groups', 'PERM_CREATE_GROUPS', 'Group Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Edit Groups', 'PERM_EDIT_GROUPS', 'Group Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Delete Groups', 'PERM_DELETE_GROUPS', 'Group Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('View Chats', 'PERM_VIEW_CHATS', 'Chat Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Create Chats', 'PERM_CREATE_CHATS', 'Chat Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Edit Chats', 'PERM_EDIT_CHATS', 'Chat Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Delete Chats', 'PERM_DELETE_CHATS', 'Chat Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Create Sidebar Links', 'PERM_CREATE_SIDEBAR_LINKS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Edit Sidebar Links', 'PERM_EDIT_SIDEBAR_LINKS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Delete Sidebar Links', 'PERM_DELETE_SIDEBAR_LINKS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (code) DO NOTHING;
 
 -- Roles
 INSERT INTO roles (name, description, created_at, updated_at) VALUES
@@ -64,18 +80,58 @@ INSERT INTO roles (name, description, created_at, updated_at) VALUES
 ('Vendor', 'External partner with limited portal access.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('API Integration', 'Service account for automated webhooks.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
--- Role Permissions
-INSERT INTO role_permissions (role_id, permission_id) VALUES
-(1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10),
-(1, 11), (1, 12), (1, 13), (1, 14), (1, 15), (1, 16),
-(2, 1), (2, 2), (2, 3), (2, 5), (2, 9), (2, 27), (2, 28),
-(7, 17), (7, 18), (7, 19), (7, 20), (7, 21), (7, 22), (7, 23), (7, 26),
-(8, 17), (8, 19), (8, 21),
-(9, 17), (9, 18), (9, 19),
-(19, 11), (19, 12), (19, 13), (19, 15), (19, 16),
-(20, 11), (20, 16), (20, 23), (20, 26),
-(21, 11), (21, 17), (21, 23), (21, 24),
-(27, 1), (27, 11), (27, 17), (27, 29), (27, 30);
+-- Role Permissions (by role name and permission code: ids differ once Flyway has inserted permissions)
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM (VALUES
+('System Admin', 'PERM_VIEW_USERS'),
+('System Admin', 'PERM_CREATE_USERS'),
+('System Admin', 'PERM_EDIT_USERS'),
+('System Admin', 'PERM_VIEW_ROLES'),
+('System Admin', 'PERM_VIEW_PERMISSIONS'),
+('System Admin', 'PERM_VIEW_SETTINGS'),
+('System Admin', 'PERM_EDIT_SETTINGS'),
+('Content Manager', 'PERM_VIEW_POSTS'),
+('Content Manager', 'PERM_CREATE_POST'),
+('Content Manager', 'PERM_EDIT_POST'),
+('Content Manager', 'PERM_DELETE_POST'),
+('Content Manager', 'PERM_PUBLISH_POST'),
+('Content Manager', 'PERM_MODERATE_POST'),
+('Content Manager', 'PERM_VIEW_COMMENTS'),
+('Content Manager', 'PERM_MODERATE_COMMENT'),
+('Editor', 'PERM_VIEW_POSTS'),
+('Editor', 'PERM_EDIT_POST'),
+('Editor', 'PERM_PUBLISH_POST'),
+('Author', 'PERM_VIEW_POSTS'),
+('Author', 'PERM_CREATE_POST'),
+('Author', 'PERM_EDIT_POST'),
+('Instructor', 'PERM_VIEW_COURSES'),
+('Instructor', 'PERM_CREATE_COURSE'),
+('Instructor', 'PERM_EDIT_COURSE'),
+('Instructor', 'PERM_PUBLISH_COURSE'),
+('Instructor', 'PERM_ENROLL_STUDENT'),
+('Teaching Assistant', 'PERM_VIEW_COURSES'),
+('Teaching Assistant', 'PERM_ENROLL_STUDENT'),
+('Teaching Assistant', 'PERM_VIEW_COMMENTS'),
+('Teaching Assistant', 'PERM_MODERATE_COMMENT'),
+('Student', 'PERM_VIEW_COURSES'),
+('Student', 'PERM_VIEW_POSTS'),
+('Student', 'PERM_VIEW_COMMENTS'),
+('Student', 'PERM_CREATE_COMMENT'),
+('Data Analyst', 'PERM_VIEW_USERS'),
+('Data Analyst', 'PERM_VIEW_COURSES'),
+('Data Analyst', 'PERM_VIEW_POSTS'),
+('Data Analyst', 'PERM_VIEW_REPORTS'),
+('Data Analyst', 'PERM_EXPORT_DATA')
+) AS v(role_name, permission_code)
+JOIN roles r ON r.name = v.role_name
+JOIN permissions p ON p.code = v.permission_code
+ON CONFLICT DO NOTHING;
+
+-- Super Admin has every permission
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
+WHERE r.name = 'Super Admin'
+ON CONFLICT DO NOTHING;
 
 -- Accounts
 INSERT INTO accounts (full_name, user_name, password, avatar, is_active, is_deleted, role_id, created_at, updated_at) VALUES
@@ -111,16 +167,20 @@ INSERT INTO accounts (full_name, user_name, password, avatar, is_active, is_dele
 ('System Bot', 'api.service', '$2a$10$abcdefghijklmnopqrstuv', 'bot.png', TRUE, FALSE, 30, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- Setting sidebar links
-INSERT INTO setting_sidebar_links (name, path, icon, is_exact, sort_order, created_at, updated_at) VALUES
-('Dashboard', '/', 'LayoutDashboard', TRUE, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Roles', '/roles', 'Shield', FALSE, 2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Accounts', '/accounts', 'UserCog', FALSE, 3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Users', '/users', 'Users', FALSE, 4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Group topics', '/group-topics', 'Network', FALSE, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Groups', '/groups', 'Globe', FALSE, 6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Settings', '/settings', 'Settings', FALSE, 30, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Article groups', '/article-groups', 'Layers', FALSE, 6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Article users', '/article-users', 'UserPen', FALSE, 7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+INSERT INTO setting_sidebar_links (name, path, icon, is_exact, sort_order, permission_code, created_at, updated_at) VALUES
+('Dashboard', '/', 'LayoutDashboard', TRUE, 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Roles', '/roles', 'Shield', FALSE, 2, 'PERM_VIEW_ROLES', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Accounts', '/accounts', 'UserCog', FALSE, 3, 'PERM_VIEW_ACCOUNTS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Users', '/users', 'Users', FALSE, 4, 'PERM_VIEW_USERS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Group topics', '/group-topics', 'Network', FALSE, 5, 'PERM_VIEW_GROUPS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Groups', '/groups', 'Globe', FALSE, 6, 'PERM_VIEW_GROUPS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Group articles', '/group-articles', 'Layers', FALSE, 6, 'PERM_VIEW_GROUPS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Group tasks', '/group-tasks', 'ClipboardList', FALSE, 7, 'PERM_VIEW_GROUPS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Group task submissions', '/group-task-submissions', 'ClipboardCheck', FALSE, 8, 'PERM_VIEW_GROUPS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('User articles', '/user-articles', 'UserPen', FALSE, 9, 'PERM_VIEW_POSTS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Chat rooms', '/chat-rooms', 'MessageCircle', FALSE, 9, 'PERM_VIEW_CHATS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Chat messages', '/chat-messages', 'Send', FALSE, 10, 'PERM_VIEW_CHATS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Settings', '/settings', 'Settings', FALSE, 30, 'PERM_VIEW_SETTINGS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- users
 INSERT INTO users (full_name, slug, email, password, avatar, cover_photo, bio, is_active, is_deleted, created_at, updated_at) VALUES

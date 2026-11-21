@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionCreateDto;
@@ -35,27 +36,27 @@ public class AdminGroupTaskSubmissionController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_GROUPS)
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> create(
       @Valid @RequestBody GroupTaskSubmissionCreateDto createDto) {
     return this.groupTaskSubmissionService.create(createDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_GROUPS)
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody GroupTaskSubmissionUpdateDto updateDto) {
     return this.groupTaskSubmissionService.update(id, updateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_GROUPS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.groupTaskSubmissionService.delete(id);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_GROUPS)
   public ResponseEntity<ResponseDto<ResponseSpecification<GroupTaskSubmissionResponseDto>>> find(
       GroupTaskSubmissionFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
@@ -63,7 +64,7 @@ public class AdminGroupTaskSubmissionController {
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_GROUPS)
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> findById(@PathVariable Long id) {
     return this.groupTaskSubmissionService.findById(id);
   }

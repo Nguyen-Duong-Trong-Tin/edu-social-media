@@ -22,13 +22,20 @@ public class SecurityUtil {
   }
 
   /**
+   * The caller authenticated by AuthInterceptor, or null on endpoints without @Auth.
+   */
+  public AuthPrincipal getPrincipal() {
+    return (AuthPrincipal) request.getAttribute(AuthPrincipal.ATTRIBUTE);
+  }
+
+  /**
    * Checks if a USER caller owns the target user id (ACCOUNT callers are always allowed).
    * Uses the AuthPrincipal set by AuthInterceptor, so the endpoint must be annotated with @Auth.
    * If not allowed, returns the appropriate error ResponseEntity (unauthorized or forbidden).
    * Otherwise, returns null.
    */
   public <T> ResponseEntity<ResponseDto<T>> validateUserOwnership(Long targetUserId) {
-    AuthPrincipal principal = (AuthPrincipal) request.getAttribute(AuthPrincipal.ATTRIBUTE);
+    AuthPrincipal principal = getPrincipal();
     if (principal == null) {
       return ResponseDto.unauthorized();
     }

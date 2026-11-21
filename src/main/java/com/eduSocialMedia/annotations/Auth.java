@@ -10,4 +10,10 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Auth {
   AuthTypeEnum[] value() default {};
+
+  /**
+   * Permission codes (see PermissionCode) an ACCOUNT caller's role must all have.
+   * USER callers have no permissions and are not checked against this list.
+   */
+  String[] permissions() default {};
 }

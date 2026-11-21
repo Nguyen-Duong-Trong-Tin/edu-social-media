@@ -33,4 +33,8 @@ public class SettingSidebarLinkEntity extends BaseEntity {
 
   @Column(name = "sort_order")
   private Integer sortOrder;
+
+  // Permission needed to see this link in the admin sidebar; null means every account sees it
+  @Column(name = "permission_code", length = 100)
+  private String permissionCode;
 }

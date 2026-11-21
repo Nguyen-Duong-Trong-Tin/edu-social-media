@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.chatRooms.ChatRoomCreateDto;
@@ -35,33 +36,33 @@ public class AdminChatRoomController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_CHATS)
   public ResponseEntity<ResponseDto<ChatRoomResponseDto>> create(@Valid @RequestBody ChatRoomCreateDto createDto) {
     return this.chatRoomService.create(createDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_CHATS)
   public ResponseEntity<ResponseDto<ChatRoomResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody ChatRoomUpdateDto updateDto) {
     return this.chatRoomService.update(id, updateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_CHATS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.chatRoomService.delete(id);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_CHATS)
   public ResponseEntity<ResponseDto<ResponseSpecification<ChatRoomResponseDto>>> find(ChatRoomFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.chatRoomService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_CHATS)
   public ResponseEntity<ResponseDto<ChatRoomResponseDto>> findById(@PathVariable Long id) {
     return this.chatRoomService.findById(id);
   }

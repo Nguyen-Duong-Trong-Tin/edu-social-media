@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.settingSidebarLinks.SettingSidebarLinkCreateDto;
@@ -35,19 +36,19 @@ public class AdminSettingSidebarLinkController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_SIDEBAR_LINKS)
   public ResponseEntity<ResponseDto<SettingSidebarLinkResponseDto>> create(@Valid @RequestBody SettingSidebarLinkCreateDto createDto) {
     return this.settingSidebarLinkService.create(createDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_SIDEBAR_LINKS)
   public ResponseEntity<ResponseDto<SettingSidebarLinkResponseDto>> update(@PathVariable Long id, @Valid @RequestBody SettingSidebarLinkUpdateDto updateDto) {
     return this.settingSidebarLinkService.update(id, updateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_SIDEBAR_LINKS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.settingSidebarLinkService.delete(id);
   }

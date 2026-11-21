@@ -18,4 +18,5 @@ public class SettingSidebarLinkResponseDto extends BaseResponseDto {
   private String icon;
   private Boolean isExact;
   private Integer sortOrder;
+  private String permissionCode;
 }

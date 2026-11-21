@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.accounts.AccountCreateDto;
@@ -35,33 +36,33 @@ public class AdminAccountController {
   }
 
   @PostMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_ACCOUNTS)
   public ResponseEntity<ResponseDto<AccountResponseDto>> create(@Valid @RequestBody AccountCreateDto accountCreateDto) {
     return this.accountService.create(accountCreateDto);
   }
 
   @PatchMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_ACCOUNTS)
   public ResponseEntity<ResponseDto<AccountResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody AccountUpdateDto accountUpdateDto) {
     return this.accountService.update(id, accountUpdateDto);
   }
 
   @DeleteMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_ACCOUNTS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
     return this.accountService.delete(id);
   }
 
   @GetMapping
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_ACCOUNTS)
   public ResponseEntity<ResponseDto<ResponseSpecification<AccountResponseDto>>> find(AccountFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.accountService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
-  @Auth({ AuthTypeEnum.ACCOUNT })
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_ACCOUNTS)
   public ResponseEntity<ResponseDto<AccountResponseDto>> findById(@PathVariable Long id) {
     return this.accountService.findById(id);
   }

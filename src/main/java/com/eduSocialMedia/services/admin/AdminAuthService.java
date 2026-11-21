@@ -3,7 +3,7 @@ package com.eduSocialMedia.services.admin;
 import org.springframework.http.ResponseEntity;
 
 import com.eduSocialMedia.dtos.ResponseDto;
-import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
+import com.eduSocialMedia.dtos.accounts.AccountMeResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthRefreshTokenDto;
@@ -14,7 +14,7 @@ public interface AdminAuthService {
 
   ResponseEntity<ResponseDto<AuthRefreshTokenResponseDto>> refreshToken(AuthRefreshTokenDto authRefreshTokenDto);
 
-  ResponseEntity<ResponseDto<AccountResponseDto>> me();
+  ResponseEntity<ResponseDto<AccountMeResponseDto>> me();
 
   ResponseEntity<ResponseDto<Boolean>> verifyToken();
 

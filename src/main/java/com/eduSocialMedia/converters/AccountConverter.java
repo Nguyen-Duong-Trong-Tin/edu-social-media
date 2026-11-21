@@ -1,9 +1,12 @@
 package com.eduSocialMedia.converters;
 
+import java.util.Collection;
+
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 
 import com.eduSocialMedia.dtos.accounts.AccountCreateDto;
+import com.eduSocialMedia.dtos.accounts.AccountMeResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountUpdateDto;
 import com.eduSocialMedia.repositories.entities.AccountEntity;
@@ -25,6 +28,16 @@ public class AccountConverter {
     if (accountEntity.getRole() != null) {
       responseDto.setRoleId(accountEntity.getRole().getId());
     }
+    return responseDto;
+  }
+
+  public AccountMeResponseDto toAccountMeResponseDto(AccountEntity accountEntity, Collection<String> permissions) {
+    AccountMeResponseDto responseDto = this.modelMapper.map(accountEntity, AccountMeResponseDto.class);
+    if (accountEntity.getRole() != null) {
+      responseDto.setRoleId(accountEntity.getRole().getId());
+      responseDto.setRoleName(accountEntity.getRole().getName());
+    }
+    responseDto.setPermissions(permissions.stream().sorted().toList());
     return responseDto;
   }
 

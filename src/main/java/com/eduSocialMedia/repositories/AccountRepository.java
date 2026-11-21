@@ -15,4 +15,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, Long>, J
   Optional<AccountEntity> findByUserNameAndIsDeletedFalseAndIsActiveTrue(String userName);
 
   Optional<AccountEntity> findByIdAndIsDeletedFalse(Long id);
+
+  // Soft-deleted accounts still reference the role through the foreign key
+  boolean existsByRoleId(Long roleId);
 }
