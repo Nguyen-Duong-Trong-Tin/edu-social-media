@@ -6,10 +6,8 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: none
-      # ddl-auto: create
-      # ddl-auto: update
-      # ddl-auto: create-drop
+      # Schema is owned by Flyway (db/migration); fail at startup if an entity no longer matches it
+      ddl-auto: validate
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     properties:

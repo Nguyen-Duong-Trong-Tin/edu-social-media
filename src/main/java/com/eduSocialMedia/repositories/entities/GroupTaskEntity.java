@@ -1,6 +1,6 @@
 package com.eduSocialMedia.repositories.entities;
 
-import java.sql.Date;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import jakarta.persistence.Column;
@@ -41,7 +41,7 @@ public class GroupTaskEntity extends BaseEntity {
   private String videos;
 
   @Column(name = "dead_line")
-  private Date deadline;
+  private LocalDateTime deadline;
 
   @Column(name = "is_active")
   @Builder.Default

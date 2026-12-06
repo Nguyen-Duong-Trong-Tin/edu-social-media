@@ -1,6 +1,6 @@
 package com.eduSocialMedia.dtos.groupTasks;
 
-import java.sql.Date;
+import java.time.LocalDateTime;
 
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -20,7 +20,7 @@ public class GroupTaskUpdateDto {
 
   private String description;
 
-  private Date deadline;
+  private LocalDateTime deadline;
 
   private Boolean isActive;
 

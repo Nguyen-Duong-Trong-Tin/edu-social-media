@@ -1,6 +1,6 @@
 package com.eduSocialMedia.dtos.groupTasks;
 
-import java.sql.Date;
+import java.time.LocalDateTime;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +23,7 @@ public class GroupTaskCreateDto {
 
   private String description;
 
-  private Date deadline;
+  private LocalDateTime deadline;
 
   @NotNull(message = "Group id is required")
   private Long groupId;

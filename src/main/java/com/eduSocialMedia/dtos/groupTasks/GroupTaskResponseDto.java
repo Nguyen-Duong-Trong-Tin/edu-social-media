@@ -1,6 +1,6 @@
 package com.eduSocialMedia.dtos.groupTasks;
 
-import java.sql.Date;
+import java.time.LocalDateTime;
 
 import com.eduSocialMedia.dtos.BaseResponseDto;
 import lombok.AllArgsConstructor;
@@ -20,7 +20,7 @@ public class GroupTaskResponseDto extends BaseResponseDto {
   private String description;
   private String images;
   private String videos;
-  private Date deadline;
+  private LocalDateTime deadline;
   private Boolean isActive;
   private Long groupId;
 }
