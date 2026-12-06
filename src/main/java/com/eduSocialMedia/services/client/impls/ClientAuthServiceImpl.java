@@ -3,6 +3,7 @@ package com.eduSocialMedia.services.client.impls;
 import com.eduSocialMedia.converters.AccountConverter;
 import com.eduSocialMedia.converters.UserConverter;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +30,7 @@ import com.eduSocialMedia.repositories.entities.AccountEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientAuthService;
 import com.eduSocialMedia.utils.JwtUtil;
+import com.eduSocialMedia.utils.LoginAttemptUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,11 +45,12 @@ public class ClientAuthServiceImpl implements ClientAuthService {
   private final AccountRepository accountRepository;
   private final UserRepository userRepository;
   private final TokenVersionUtil tokenVersionUtil;
+  private final LoginAttemptUtil loginAttemptUtil;
 
   ClientAuthServiceImpl(HttpServletRequest request, AccountConverter accountConverter, UserConverter userConverter,
       PasswordEncoder passwordEncoder,
       JwtUtil jwtUtil, AccountRepository accountRepository, UserRepository userRepository,
-      TokenVersionUtil tokenVersionUtil) {
+      TokenVersionUtil tokenVersionUtil, LoginAttemptUtil loginAttemptUtil) {
     this.request = request;
     this.accountConverter = accountConverter;
     this.userConverter = userConverter;
@@ -56,21 +59,34 @@ public class ClientAuthServiceImpl implements ClientAuthService {
     this.accountRepository = accountRepository;
     this.userRepository = userRepository;
     this.tokenVersionUtil = tokenVersionUtil;
+    this.loginAttemptUtil = loginAttemptUtil;
   }
 
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<AuthLoginResponseDto>> login(AuthLoginDto authLoginDto) {
+    String attemptKey = this.loginAttemptUtil.loginKey(LoginAttemptUtil.ACCOUNT_SCOPE, request.getRemoteAddr(),
+        authLoginDto.getUserName());
+    Duration blockedFor = this.loginAttemptUtil.getLoginBlockedFor(attemptKey);
+    if (blockedFor != null) {
+      return ResponseDto.tooManyRequests(List.of("Too many failed login attempts. Try again in "
+          + LoginAttemptUtil.minutesLeft(blockedFor) + " minutes"));
+    }
+
     AccountEntity accountEntity = this.accountRepository
         .findByUserNameAndIsDeletedFalseAndIsActiveTrue(authLoginDto.getUserName()).orElse(null);
     if (accountEntity == null) {
+      this.loginAttemptUtil.recordLoginFailure(attemptKey);
       return ResponseDto.badRequest(List.of("User name or password is incorrect"));
     }
 
     boolean isMatch = passwordEncoder.matches(authLoginDto.getPassword(), accountEntity.getPassword());
     if (!isMatch) {
+      this.loginAttemptUtil.recordLoginFailure(attemptKey);
       return ResponseDto.badRequest(List.of("User name or password is incorrect"));
     }
+
+    this.loginAttemptUtil.resetLogin(attemptKey);
 
     String accessToken = this.jwtUtil.generateTokenAC(accountEntity.getUserName(), AuthTypeEnum.ACCOUNT.name(),
         accountEntity.getTokenVersion());
@@ -88,16 +104,28 @@ public class ClientAuthServiceImpl implements ClientAuthService {
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<AuthUserLoginResponseDto>> loginUser(AuthUserLoginDto authUserLoginDto) {
+    String attemptKey = this.loginAttemptUtil.loginKey(LoginAttemptUtil.USER_SCOPE, request.getRemoteAddr(),
+        authUserLoginDto.getEmail());
+    Duration blockedFor = this.loginAttemptUtil.getLoginBlockedFor(attemptKey);
+    if (blockedFor != null) {
+      return ResponseDto.tooManyRequests(List.of("Too many failed login attempts. Try again in "
+          + LoginAttemptUtil.minutesLeft(blockedFor) + " minutes"));
+    }
+
     UserEntity userEntity = this.userRepository
         .findByEmailAndIsDeletedFalseAndIsActiveTrue(authUserLoginDto.getEmail()).orElse(null);
     if (userEntity == null) {
+      this.loginAttemptUtil.recordLoginFailure(attemptKey);
       return ResponseDto.badRequest(List.of("Email or password is incorrect"));
     }
 
     boolean isMatch = passwordEncoder.matches(authUserLoginDto.getPassword(), userEntity.getPassword());
     if (!isMatch) {
+      this.loginAttemptUtil.recordLoginFailure(attemptKey);
       return ResponseDto.badRequest(List.of("Email or password is incorrect"));
     }
+
+    this.loginAttemptUtil.resetLogin(attemptKey);
 
     String accessToken = this.jwtUtil.generateTokenAC(userEntity.getEmail(), AuthTypeEnum.USER.name(),
         userEntity.getTokenVersion());
@@ -115,6 +143,12 @@ public class ClientAuthServiceImpl implements ClientAuthService {
   @Override
   @Transactional
   public ResponseEntity<ResponseDto<AuthRegisterResponseDto>> register(AuthRegisterDto authRegisterDto) {
+    Duration blockedFor = this.loginAttemptUtil.recordRegistration(request.getRemoteAddr());
+    if (blockedFor != null) {
+      return ResponseDto.tooManyRequests(List.of("Too many registrations from this address. Try again in "
+          + LoginAttemptUtil.minutesLeft(blockedFor) + " minutes"));
+    }
+
     UserEntity userExists = this.userRepository.findByEmail(authRegisterDto.getEmail()).orElse(null);
     if (userExists != null) {
       return ResponseDto.badRequest(List.of("Email already exists"));

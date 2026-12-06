@@ -1,5 +1,6 @@
 package com.eduSocialMedia.services.admin.impls;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -22,6 +23,7 @@ import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.AccountEntity;
 import com.eduSocialMedia.services.admin.AdminAuthService;
 import com.eduSocialMedia.utils.JwtUtil;
+import com.eduSocialMedia.utils.LoginAttemptUtil;
 import com.eduSocialMedia.utils.PermissionUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 
@@ -36,11 +38,12 @@ public class AdminAuthServiceImpl implements AdminAuthService {
   private final AccountRepository accountRepository;
   private final TokenVersionUtil tokenVersionUtil;
   private final PermissionUtil permissionUtil;
+  private final LoginAttemptUtil loginAttemptUtil;
 
   AdminAuthServiceImpl(HttpServletRequest request, AccountConverter accountConverter, UserConverter userConverter,
       PasswordEncoder passwordEncoder,
       JwtUtil jwtUtil, AccountRepository accountRepository, UserRepository userRepository,
-      TokenVersionUtil tokenVersionUtil, PermissionUtil permissionUtil) {
+      TokenVersionUtil tokenVersionUtil, PermissionUtil permissionUtil, LoginAttemptUtil loginAttemptUtil) {
     this.request = request;
     this.accountConverter = accountConverter;
     this.passwordEncoder = passwordEncoder;
@@ -48,21 +51,34 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     this.accountRepository = accountRepository;
     this.tokenVersionUtil = tokenVersionUtil;
     this.permissionUtil = permissionUtil;
+    this.loginAttemptUtil = loginAttemptUtil;
   }
 
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<AuthLoginResponseDto>> login(AuthLoginDto authLoginDto) {
+    String attemptKey = this.loginAttemptUtil.loginKey(LoginAttemptUtil.ACCOUNT_SCOPE, request.getRemoteAddr(),
+        authLoginDto.getUserName());
+    Duration blockedFor = this.loginAttemptUtil.getLoginBlockedFor(attemptKey);
+    if (blockedFor != null) {
+      return ResponseDto.tooManyRequests(List.of("Too many failed login attempts. Try again in "
+          + LoginAttemptUtil.minutesLeft(blockedFor) + " minutes"));
+    }
+
     AccountEntity accountEntity = this.accountRepository
         .findByUserNameAndIsDeletedFalseAndIsActiveTrue(authLoginDto.getUserName()).orElse(null);
     if (accountEntity == null) {
+      this.loginAttemptUtil.recordLoginFailure(attemptKey);
       return ResponseDto.badRequest(List.of("User name or password is incorrect"));
     }
 
     boolean isPasswordMatch = this.passwordEncoder.matches(authLoginDto.getPassword(), accountEntity.getPassword());
     if (!isPasswordMatch) {
+      this.loginAttemptUtil.recordLoginFailure(attemptKey);
       return ResponseDto.badRequest(List.of("User name or password is incorrect"));
     }
+
+    this.loginAttemptUtil.resetLogin(attemptKey);
 
     String accessToken = this.jwtUtil.generateTokenAC(accountEntity.getUserName(), AuthTypeEnum.ACCOUNT.name(),
         accountEntity.getTokenVersion());

@@ -1,4 +1,7 @@
 server.port: 8081
+# Login/register throttling (LoginAttemptUtil) keys on the client IP. When deployed behind a proxy or load balancer,
+# add `server.forward-headers-strategy: framework` so the real IP is read from X-Forwarded-For.
+# Do not enable it without a proxy in front: clients could then spoof the header to dodge the limits.
 
 spring:
   application:
