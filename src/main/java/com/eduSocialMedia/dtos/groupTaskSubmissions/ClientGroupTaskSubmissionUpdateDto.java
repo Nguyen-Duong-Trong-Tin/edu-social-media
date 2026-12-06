@@ -8,7 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Client version of GroupTaskSubmissionUpdateDto: owners cannot change the owner or the admin-controlled isActive flag.
+ * Client version of GroupTaskSubmissionUpdateDto: owners cannot change the owner, the admin-controlled isActive flag,
+ * or move the submission to another task (one submission per task, lateness is judged against its task).
  */
 @Builder
 @NoArgsConstructor
@@ -22,6 +23,4 @@ public class ClientGroupTaskSubmissionUpdateDto {
   private String description;
 
   private String comment;
-
-  private Long groupTaskId;
 }

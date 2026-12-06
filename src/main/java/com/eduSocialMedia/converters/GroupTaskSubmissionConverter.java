@@ -34,6 +34,9 @@ public class GroupTaskSubmissionConverter {
     if (entity.getUser() != null) {
       responseDto.setUserId(entity.getUser().getId());
     }
+    if (entity.getGradedBy() != null) {
+      responseDto.setGradedById(entity.getGradedBy().getId());
+    }
     return responseDto;
   }
 

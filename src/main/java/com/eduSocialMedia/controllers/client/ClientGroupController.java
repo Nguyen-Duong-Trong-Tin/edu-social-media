@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.annotations.CurrentUser;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
@@ -22,6 +23,7 @@ import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
+import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientGroupService;
 
 import jakarta.validation.Valid;
@@ -35,10 +37,12 @@ public class ClientGroupController {
     this.groupService = groupService;
   }
 
+  // Users create groups and become their owner; admins create groups through /v1/admin/groups
   @PostMapping
-  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_GROUPS)
-  public ResponseEntity<ResponseDto<GroupResponseDto>> create(@Valid @RequestBody GroupCreateDto groupCreateDto) {
-    return this.groupService.create(groupCreateDto);
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<GroupResponseDto>> create(@Valid @RequestBody GroupCreateDto groupCreateDto,
+      @CurrentUser UserEntity me) {
+    return this.groupService.create(groupCreateDto, me);
   }
 
   @PatchMapping("/{id}")

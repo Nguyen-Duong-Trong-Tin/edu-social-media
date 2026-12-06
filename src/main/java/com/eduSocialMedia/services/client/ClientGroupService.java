@@ -9,9 +9,10 @@ import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
+import com.eduSocialMedia.repositories.entities.UserEntity;
 
 public interface ClientGroupService {
-  ResponseEntity<ResponseDto<GroupResponseDto>> create(GroupCreateDto groupCreateDto);
+  ResponseEntity<ResponseDto<GroupResponseDto>> create(GroupCreateDto groupCreateDto, UserEntity me);
 
   ResponseEntity<ResponseDto<GroupResponseDto>> update(Long id, GroupUpdateDto groupUpdateDto);
 

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.annotations.CurrentUser;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
@@ -22,6 +23,7 @@ import com.eduSocialMedia.dtos.groupTasks.GroupTaskFindDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskResponseDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskUpdateDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
+import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientGroupTaskService;
 
 import jakarta.validation.Valid;
@@ -35,10 +37,12 @@ public class ClientGroupTaskController {
     this.groupTaskService = groupTaskService;
   }
 
+  // Only the group's owner or teachers; admins create tasks through /v1/admin/group-tasks
   @PostMapping
-  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_GROUPS)
-  public ResponseEntity<ResponseDto<GroupTaskResponseDto>> create(@Valid @RequestBody GroupTaskCreateDto createDto) {
-    return this.groupTaskService.create(createDto);
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<GroupTaskResponseDto>> create(@Valid @RequestBody GroupTaskCreateDto createDto,
+      @CurrentUser UserEntity me) {
+    return this.groupTaskService.create(createDto, me);
   }
 
   @PatchMapping("/{id}")

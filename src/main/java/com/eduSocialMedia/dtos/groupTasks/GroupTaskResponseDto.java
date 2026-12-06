@@ -23,4 +23,5 @@ public class GroupTaskResponseDto extends BaseResponseDto {
   private LocalDateTime deadline;
   private Boolean isActive;
   private Long groupId;
+  private Long createdById;
 }

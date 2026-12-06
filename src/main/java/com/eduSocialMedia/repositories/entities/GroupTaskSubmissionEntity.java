@@ -1,7 +1,13 @@
 package com.eduSocialMedia.repositories.entities;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import com.eduSocialMedia.enums.GroupTaskSubmissionStatusEnum;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -57,4 +63,19 @@ public class GroupTaskSubmissionEntity extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(nullable = false)
   private UserEntity user;
+
+  @Column(precision = 5, scale = 2)
+  private BigDecimal score;
+
+  @Column(name = "graded_at")
+  private LocalDateTime gradedAt;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "graded_by")
+  private UserEntity gradedBy;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 20)
+  @Builder.Default
+  private GroupTaskSubmissionStatusEnum status = GroupTaskSubmissionStatusEnum.SUBMITTED;
 }

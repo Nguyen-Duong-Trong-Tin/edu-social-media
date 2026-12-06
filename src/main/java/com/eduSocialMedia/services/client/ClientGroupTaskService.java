@@ -9,9 +9,10 @@ import com.eduSocialMedia.dtos.groupTasks.GroupTaskCreateDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskFindDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskResponseDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskUpdateDto;
+import com.eduSocialMedia.repositories.entities.UserEntity;
 
 public interface ClientGroupTaskService {
-  ResponseEntity<ResponseDto<GroupTaskResponseDto>> create(GroupTaskCreateDto createDto);
+  ResponseEntity<ResponseDto<GroupTaskResponseDto>> create(GroupTaskCreateDto createDto, UserEntity me);
 
   ResponseEntity<ResponseDto<GroupTaskResponseDto>> update(Long id, GroupTaskUpdateDto updateDto);
 

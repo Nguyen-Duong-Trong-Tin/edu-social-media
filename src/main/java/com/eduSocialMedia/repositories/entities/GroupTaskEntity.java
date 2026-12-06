@@ -55,6 +55,11 @@ public class GroupTaskEntity extends BaseEntity {
   @JoinColumn(nullable = false)
   private GroupEntity group;
 
+  // Null for tasks created by an admin account
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "created_by")
+  private UserEntity createdBy;
+
   @OneToMany(mappedBy = "groupTask")
   private List<GroupTaskSubmissionEntity> groupTaskSubmissions;
 }

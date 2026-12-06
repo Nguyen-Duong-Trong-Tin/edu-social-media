@@ -20,31 +20,40 @@ import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.GroupTaskRepository;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
 import com.eduSocialMedia.repositories.entities.GroupTaskEntity;
+import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientGroupTaskService;
+import com.eduSocialMedia.utils.GroupMembershipUtil;
 
 @Service
 public class ClientGroupTaskServiceImpl implements ClientGroupTaskService {
   private final GroupTaskConverter groupTaskConverter;
   private final GroupTaskRepository groupTaskRepository;
   private final GroupRepository groupRepository;
+  private final GroupMembershipUtil groupMembershipUtil;
 
   ClientGroupTaskServiceImpl(GroupTaskConverter groupTaskConverter, GroupTaskRepository groupTaskRepository,
-      GroupRepository groupRepository) {
+      GroupRepository groupRepository, GroupMembershipUtil groupMembershipUtil) {
     this.groupTaskConverter = groupTaskConverter;
     this.groupTaskRepository = groupTaskRepository;
     this.groupRepository = groupRepository;
+    this.groupMembershipUtil = groupMembershipUtil;
   }
 
   @Override
   @Transactional
-  public ResponseEntity<ResponseDto<GroupTaskResponseDto>> create(GroupTaskCreateDto createDto) {
+  public ResponseEntity<ResponseDto<GroupTaskResponseDto>> create(GroupTaskCreateDto createDto, UserEntity me) {
     GroupEntity group = this.groupRepository.findByIdAndIsDeletedFalse(createDto.getGroupId()).orElse(null);
     if (group == null) {
       return ResponseDto.notFound("Group not found");
     }
 
+    if (!this.groupMembershipUtil.canManageTasks(group.getId(), me.getId())) {
+      return ResponseDto.forbidden(List.of("Only the group owner or teachers can create tasks"));
+    }
+
     GroupTaskEntity entity = this.groupTaskConverter.toGroupTaskEntity(createDto);
     entity.setGroup(group);
+    entity.setCreatedBy(me);
     entity.setSlug(generateUniqueSlug(createDto.getName()));
 
     entity = this.groupTaskRepository.save(entity);

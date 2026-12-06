@@ -25,6 +25,9 @@ public class GroupArticleConverter {
     if (entity.getGroup() != null) {
       responseDto.setGroupId(entity.getGroup().getId());
     }
+    if (entity.getAuthor() != null) {
+      responseDto.setAuthorId(entity.getAuthor().getId());
+    }
     return responseDto;
   }
 

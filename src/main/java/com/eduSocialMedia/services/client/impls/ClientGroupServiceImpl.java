@@ -16,10 +16,15 @@ import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
+import com.eduSocialMedia.enums.GroupMemberRoleEnum;
+import com.eduSocialMedia.enums.GroupMemberStatusEnum;
+import com.eduSocialMedia.repositories.GroupMemberRepository;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.GroupTopicRepository;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
+import com.eduSocialMedia.repositories.entities.GroupMemberEntity;
 import com.eduSocialMedia.repositories.entities.GroupTopicEntity;
+import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientGroupService;
 
 @Service
@@ -27,17 +32,19 @@ public class ClientGroupServiceImpl implements ClientGroupService {
   private final GroupConverter groupConverter;
   private final GroupRepository groupRepository;
   private final GroupTopicRepository groupTopicRepository;
+  private final GroupMemberRepository groupMemberRepository;
 
   ClientGroupServiceImpl(GroupConverter groupConverter, GroupRepository groupRepository,
-      GroupTopicRepository groupTopicRepository) {
+      GroupTopicRepository groupTopicRepository, GroupMemberRepository groupMemberRepository) {
     this.groupConverter = groupConverter;
     this.groupRepository = groupRepository;
     this.groupTopicRepository = groupTopicRepository;
+    this.groupMemberRepository = groupMemberRepository;
   }
 
   @Override
   @Transactional
-  public ResponseEntity<ResponseDto<GroupResponseDto>> create(GroupCreateDto groupCreateDto) {
+  public ResponseEntity<ResponseDto<GroupResponseDto>> create(GroupCreateDto groupCreateDto, UserEntity me) {
     GroupEntity nameExists = this.groupRepository.findByNameAndIsDeletedFalse(groupCreateDto.getName()).orElse(null);
     if (nameExists != null) {
       return ResponseDto.badRequest(List.of("Group name already exists"));
@@ -53,6 +60,14 @@ public class ClientGroupServiceImpl implements ClientGroupService {
     groupEntity.setSlug(generateUniqueSlug(groupCreateDto.getName()));
 
     groupEntity = this.groupRepository.save(groupEntity);
+
+    // The creator owns the group
+    this.groupMemberRepository.save(GroupMemberEntity.builder()
+        .group(groupEntity)
+        .user(me)
+        .role(GroupMemberRoleEnum.OWNER)
+        .status(GroupMemberStatusEnum.APPROVED)
+        .build());
 
     GroupResponseDto groupResponseDto = this.groupConverter.toGroupResponseDto(groupEntity);
     return ResponseDto.created(groupResponseDto);

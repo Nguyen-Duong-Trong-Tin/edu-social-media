@@ -7,12 +7,17 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionFindDto;
+import com.eduSocialMedia.enums.GroupMemberRoleEnum;
+import com.eduSocialMedia.enums.GroupMemberStatusEnum;
 import com.eduSocialMedia.repositories.customs.GroupTaskSubmissionRepositoryCustom;
+import com.eduSocialMedia.repositories.entities.GroupMemberEntity;
 import com.eduSocialMedia.repositories.entities.GroupTaskSubmissionEntity;
 import com.eduSocialMedia.utils.QueryUtil;
 import com.eduSocialMedia.utils.ValidationUtil;
 
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
 @Repository
 public class GroupTaskSubmissionRepositoryCustomImpl implements GroupTaskSubmissionRepositoryCustom {
@@ -46,6 +51,22 @@ public class GroupTaskSubmissionRepositoryCustomImpl implements GroupTaskSubmiss
       }
 
       return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+    };
+  }
+
+  @Override
+  public Specification<GroupTaskSubmissionEntity> isVisibleTo(Long userId) {
+    return (root, criteriaQuery, criteriaBuilder) -> {
+      Subquery<Long> gradedGroupIds = criteriaQuery.subquery(Long.class);
+      Root<GroupMemberEntity> member = gradedGroupIds.from(GroupMemberEntity.class);
+      gradedGroupIds.select(member.get("group").get("id")).where(
+          criteriaBuilder.equal(member.get("user").get("id"), userId),
+          criteriaBuilder.equal(member.get("status"), GroupMemberStatusEnum.APPROVED),
+          member.get("role").in(GroupMemberRoleEnum.OWNER, GroupMemberRoleEnum.TEACHER));
+
+      return criteriaBuilder.or(
+          criteriaBuilder.equal(root.get("user").get("id"), userId),
+          root.get("groupTask").get("group").get("id").in(gradedGroupIds));
     };
   }
 }

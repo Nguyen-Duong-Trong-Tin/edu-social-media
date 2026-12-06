@@ -47,4 +47,9 @@ public class GroupArticleEntity extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(nullable = false)
   private GroupEntity group;
+
+  // Null for articles created by an admin account
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "author_id")
+  private UserEntity author;
 }

@@ -25,6 +25,9 @@ public class GroupTaskConverter {
     if (entity.getGroup() != null) {
       responseDto.setGroupId(entity.getGroup().getId());
     }
+    if (entity.getCreatedBy() != null) {
+      responseDto.setCreatedById(entity.getCreatedBy().getId());
+    }
     return responseDto;
   }
 

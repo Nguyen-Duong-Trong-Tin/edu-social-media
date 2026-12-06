@@ -20,6 +20,7 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.ClientGroupTaskSubmissionCreateDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.ClientGroupTaskSubmissionUpdateDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionFindDto;
+import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionGradeDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionResponseDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.repositories.entities.UserEntity;
@@ -69,5 +70,13 @@ public class ClientGroupTaskSubmissionController {
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> findById(@PathVariable Long id,
       @CurrentUser UserEntity me) {
     return this.groupTaskSubmissionService.findById(id, me);
+  }
+
+  // Only the owner or teachers of the task's group
+  @PatchMapping("/{id}/grade")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> grade(@PathVariable Long id,
+      @Valid @RequestBody GroupTaskSubmissionGradeDto gradeDto, @CurrentUser UserEntity me) {
+    return this.groupTaskSubmissionService.grade(id, gradeDto, me);
   }
 }
