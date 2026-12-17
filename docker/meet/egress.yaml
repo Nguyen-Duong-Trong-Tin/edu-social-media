@@ -1,0 +1,10 @@
+# LiveKit Egress (ghi hình) cho môi trường DEV. Hướng dẫn chạy: README.md cùng thư mục.
+# api_key và api_secret phải trùng với khối keys trong livekit.yaml.
+api_key: devkey
+api_secret: dd70c2d5eb9474727c9f61697315243ba8dde405676d3562
+ws_url: ws://livekit:7880
+redis:
+  address: redis:6379
+health_port: 8080
+logging: # bản egress hiện tại không còn khoá log_level
+  level: info

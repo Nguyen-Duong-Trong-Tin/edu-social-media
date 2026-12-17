@@ -1,0 +1,24 @@
+# LiveKit Server cho môi trường DEV. Hướng dẫn chạy: README.md cùng thư mục.
+# Không dùng file này cho production (xem T60).
+port: 7880
+rtc:
+  tcp_port: 7881
+  # Một cổng UDP cho mọi kết nối media (UDP mux), thay cho dải 50000-50100:
+  # dải đó nằm trong khoảng cổng tạm của macOS/Windows nên hay bị app khác (Teams, Zoom, Chrome...) chiếm.
+  udp_port: 7882
+  use_external_ip: false
+redis:
+  address: redis:6379
+keys:
+  # Secret CHỈ DÙNG CHO DEV. egress.yaml và LIVEKIT_API_SECRET của backend phải dùng đúng giá trị này.
+  devkey: dd70c2d5eb9474727c9f61697315243ba8dde405676d3562
+room:
+  auto_create: false # backend tự tạo phòng trước khi cấp token
+  empty_timeout: 300
+  departure_timeout: 120
+webhook:
+  api_key: devkey
+  urls:
+    - http://host.docker.internal:8081/v1/livekit/webhook
+logging:
+  level: info
