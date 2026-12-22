@@ -12,7 +12,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.eduSocialMedia.contants.MeetingErrorCode;
 import com.eduSocialMedia.converters.MeetingConverter;
@@ -78,6 +80,13 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
   private final MeetingNotificationService meetingNotificationService;
   private final MeetingTimeUtil meetingTimeUtil;
+  private final TransactionTemplate transaction;
+
+  /**
+   * What is wrong with the request, or null, and whether the invited people must be told.
+   */
+  private record UpdateResult(String error, boolean invitationChanged) {
+  }
 
   ClientMeetingServiceImpl(MeetingConverter meetingConverter, MeetingRepository meetingRepository,
       MeetingParticipantRepository meetingParticipantRepository, MeetingSessionRepository meetingSessionRepository,
@@ -86,7 +95,8 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       MeetingCodeUtil meetingCodeUtil, LiveKitService liveKitService,
       MeetingRoomStateService meetingRoomStateService, MeetingRoomControlService meetingRoomControlService,
       MeetingSessionLifecycleService meetingSessionLifecycleService,
-      MeetingNotificationService meetingNotificationService, MeetingTimeUtil meetingTimeUtil) {
+      MeetingNotificationService meetingNotificationService, MeetingTimeUtil meetingTimeUtil,
+      PlatformTransactionManager transactionManager) {
     this.meetingConverter = meetingConverter;
     this.meetingRepository = meetingRepository;
     this.meetingParticipantRepository = meetingParticipantRepository;
@@ -103,6 +113,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
     this.meetingNotificationService = meetingNotificationService;
     this.meetingTimeUtil = meetingTimeUtil;
+    this.transaction = new TransactionTemplate(transactionManager);
   }
 
   @Override
@@ -212,10 +223,45 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     if (updateDto.getTitle() != null && updateDto.getTitle().isBlank()) {
       return ResponseDto.badRequest(List.of("Title is not blank"));
     }
+    Long meetingId = meeting.getId();
+    UpdateResult result = this.transaction.execute(status -> applyUpdate(meetingId, updateDto));
+    if (result.error() != null) {
+      return ResponseDto.badRequest(List.of(result.error()));
+    }
+    // Read again for the new updatedAt, with the host and the group
+    meeting = this.meetingRepository.findByCodeAndIsDeletedFalse(code).orElse(null);
+    if (meeting == null) {
+      return meetingNotFound();
+    }
+
+    if (result.invitationChanged()) {
+      this.meetingNotificationService.sendUpdate(meeting);
+    }
+    MeetingSessionEntity session = findActiveSession(meeting);
+    if (session != null) {
+      this.meetingRoomStateService.pushRoomMetadata(meeting);
+      // Whenever given, not only when changed: sending the same request again repairs a failed update
+      if (updateDto.getAllowMicrophone() != null || updateDto.getAllowCamera() != null
+          || updateDto.getAllowScreenShare() != null) {
+        this.meetingRoomControlService.applyPublishSettings(meeting, session.getLivekitRoom());
+      }
+    }
+    return ResponseDto.success(this.meetingConverter.toMeetingResponseDto(meeting, session));
+  }
+
+  /**
+   * Saving writes every column, so the row is read again under a lock: otherwise a second change made at the same
+   * time would bring back the old value of the first one.
+   */
+  private UpdateResult applyUpdate(Long meetingId, MeetingUpdateDto updateDto) {
+    MeetingEntity meeting = this.meetingRepository.lockById(meetingId).orElse(null);
+    if (meeting == null) {
+      return new UpdateResult(null, false);
+    }
     String scheduleError = findScheduleError(updateDto.getScheduledStartAt(), updateDto.getScheduledEndAt(),
         meeting.getScheduledStartAt());
     if (scheduleError != null) {
-      return ResponseDto.badRequest(List.of(scheduleError));
+      return new UpdateResult(scheduleError, false);
     }
 
     String oldTitle = meeting.getTitle();
@@ -232,25 +278,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       meeting.setIcsSequence(meeting.getIcsSequence() + 1);
     }
     this.meetingRepository.save(meeting);
-    // Read again for the new updatedAt: what save returns has no host and group loaded
-    meeting = this.meetingRepository.findByCodeAndIsDeletedFalse(code).orElse(null);
-    if (meeting == null) {
-      return meetingNotFound();
-    }
-
-    if (invitationChanged) {
-      this.meetingNotificationService.sendUpdate(meeting);
-    }
-    MeetingSessionEntity session = findActiveSession(meeting);
-    if (session != null) {
-      this.meetingRoomStateService.pushRoomMetadata(meeting);
-      // Whenever given, not only when changed: sending the same request again repairs a failed update
-      if (updateDto.getAllowMicrophone() != null || updateDto.getAllowCamera() != null
-          || updateDto.getAllowScreenShare() != null) {
-        this.meetingRoomControlService.applyPublishSettings(meeting, session.getLivekitRoom());
-      }
-    }
-    return ResponseDto.success(this.meetingConverter.toMeetingResponseDto(meeting, session));
+    return new UpdateResult(null, invitationChanged);
   }
 
   // Not transactional: ending the call goes through LiveKit

@@ -12,10 +12,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
 
 import com.eduSocialMedia.repositories.customs.MeetingRepositoryCustom;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
+
+import jakarta.persistence.LockModeType;
 
 public interface MeetingRepository extends JpaRepository<MeetingEntity, Long>, JpaSpecificationExecutor<MeetingEntity>,
     MeetingRepositoryCustom {
@@ -28,6 +31,13 @@ public interface MeetingRepository extends JpaRepository<MeetingEntity, Long>, J
   Optional<MeetingEntity> findByCodeAndIsDeletedFalse(String code);
 
   Optional<MeetingEntity> findByIdAndIsDeletedFalse(Long id);
+
+  /**
+   * Locks the row until the transaction ends: two hosts may change different settings at the same time.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select m from MeetingEntity m where m.id = :id and m.isDeleted = false")
+  Optional<MeetingEntity> lockById(@Param("id") Long id);
 
   boolean existsByCode(String code);
 

@@ -5,10 +5,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -28,6 +30,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import com.eduSocialMedia.configs.ModelMapperConfig;
 import com.eduSocialMedia.converters.MeetingConverter;
@@ -112,7 +115,7 @@ class ClientMeetingServiceImplTest {
         meetingAccessUtil, meetingCodeUtil, liveKitService,
         new MeetingRoomStateServiceImpl(meetingSessionRepository, liveKitService, new ObjectMapper()),
         meetingRoomControlService, meetingSessionLifecycleService, meetingNotificationService,
-        new MeetingTimeUtil(TIMEZONE));
+        new MeetingTimeUtil(TIMEZONE), mock(PlatformTransactionManager.class));
 
     lenient().when(meetingCodeUtil.generateUniqueCode()).thenReturn(CODE);
     lenient().when(meetingRepository.save(any())).thenAnswer(call -> call.getArgument(0));
@@ -297,6 +300,20 @@ class ClientMeetingServiceImplTest {
   }
 
   @Test
+  void updateKeepsWhatAnotherHostHasJustChanged() {
+    MeetingEntity stale = givenMeeting(false);
+    lenient().when(meetingAccessUtil.hasHostRights(stale, 3L)).thenReturn(true);
+    MeetingEntity current = MeetingEntity.builder().id(12L).code(CODE).title("Cũ").host(me).allowChat(false).build();
+    when(meetingRepository.lockById(12L)).thenReturn(Optional.of(current));
+
+    meetingService.update(CODE, MeetingUpdateDto.builder().allowScreenShare(false).build(), me);
+
+    verify(meetingRepository).save(current);
+    assertThat(current.getAllowChat()).isFalse();
+    assertThat(current.getAllowScreenShare()).isFalse();
+  }
+
+  @Test
   void updateReachesTheRunningRoom() {
     MeetingEntity meeting = givenMeeting(true);
     lenient().when(meetingAccessUtil.hasHostRights(meeting, 3L)).thenReturn(true);
@@ -333,6 +350,7 @@ class ClientMeetingServiceImplTest {
   private MeetingEntity givenMeeting(boolean live) {
     MeetingEntity meeting = MeetingEntity.builder().id(12L).code(CODE).title("Cũ").host(me).build();
     lenient().when(meetingRepository.findByCodeAndIsDeletedFalse(CODE)).thenReturn(Optional.of(meeting));
+    lenient().when(meetingRepository.lockById(12L)).thenReturn(Optional.of(meeting));
     lenient().when(meetingSessionRepository.findFirstByMeetingIdAndEndedAtIsNull(12L)).thenReturn(live
         ? Optional.of(MeetingSessionEntity.builder().id(44L).livekitRoom(ROOM).startedAt(now()).build())
         : Optional.empty());
