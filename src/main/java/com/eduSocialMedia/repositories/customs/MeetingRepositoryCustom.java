@@ -1,7 +1,18 @@
 package com.eduSocialMedia.repositories.customs;
 
-/**
- * Criteria for listing meetings. Empty until the list API and its MeetingFindDto exist (task T11).
- */
+import java.time.LocalDateTime;
+import java.util.Collection;
+
+import org.springframework.data.jpa.domain.Specification;
+
+import com.eduSocialMedia.dtos.meetings.MeetingFindDto;
+import com.eduSocialMedia.repositories.entities.MeetingEntity;
+
 public interface MeetingRepositoryCustom {
+  /**
+   * Meetings the viewer can see: they host it, have a role in it, or it belongs to one of viewerGroupIds.
+   * The scope also decides the order, so use it with an unsorted Pageable.
+   */
+  Specification<MeetingEntity> hasCriteria(MeetingFindDto query, Long viewerId, Collection<Long> viewerGroupIds,
+      LocalDateTime now);
 }

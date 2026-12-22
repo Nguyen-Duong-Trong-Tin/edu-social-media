@@ -9,6 +9,14 @@ import java.util.Collection;
 import jakarta.persistence.criteria.CriteriaBuilder;
 
 public class QueryUtil {
+  /** Escape character to pass to LIKE along with a pattern built with escapeLike. */
+  public static final char LIKE_ESCAPE = '!';
+
+  // Makes %, _ and the escape character itself match literally
+  public static String escapeLike(String value) {
+    return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+  }
+
   // --- LIKE (for partial string matching) ---
   public static <T> void addLikePredicate(
       Root<T> root,

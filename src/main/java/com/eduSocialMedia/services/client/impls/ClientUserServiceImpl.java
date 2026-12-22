@@ -27,6 +27,7 @@ import com.eduSocialMedia.services.CloudinaryService;
 import com.eduSocialMedia.services.client.ClientUserService;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
+import com.eduSocialMedia.utils.QueryUtil;
 
 @Service
 public class ClientUserServiceImpl implements ClientUserService {
@@ -216,14 +217,9 @@ public class ClientUserServiceImpl implements ClientUserService {
 
     int size = limit == null ? SEARCH_DEFAULT_LIMIT : Math.clamp(limit, 1, SEARCH_MAX_LIMIT);
     // The name matches anywhere; the email only when typed in full, so emails cannot be guessed piece by piece
-    List<UserEntity> users = this.userRepository.searchActive("%" + escapeLike(keyword) + "%",
+    List<UserEntity> users = this.userRepository.searchActive("%" + QueryUtil.escapeLike(keyword) + "%",
         keyword.toLowerCase(Locale.ROOT), me.getId(), Limit.of(size));
     return ResponseDto.success(users.stream().map(this.userConverter::toUserBriefResponseDto).toList());
-  }
-
-  // Makes %, _ and the escape character itself match literally in a LIKE pattern escaped with '!'
-  private static String escapeLike(String value) {
-    return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 
   private String generateSlug(String fullName) {

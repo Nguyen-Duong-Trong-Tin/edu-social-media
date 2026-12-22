@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
  */
 public final class LiveKitIdentityUtil {
   private static final String USER_PREFIX = "user-";
+  private static final String GUEST_PREFIX = "guest-";
   // Only the form identityOf produces: no sign, no leading zero
   private static final Pattern USER_IDENTITY = Pattern.compile("user-(0|[1-9][0-9]*)");
 
@@ -17,6 +18,13 @@ public final class LiveKitIdentityUtil {
   public static String identityOf(Long userId) {
     Objects.requireNonNull(userId, "userId");
     return USER_PREFIX + userId;
+  }
+
+  /**
+   * True for people (users and guests), false for other participants such as the egress recorder.
+   */
+  public static boolean isPerson(String identity) {
+    return identity != null && (identity.startsWith(USER_PREFIX) || identity.startsWith(GUEST_PREFIX));
   }
 
   /**
