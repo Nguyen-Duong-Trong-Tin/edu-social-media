@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bộ prompt EduMeet</title>
+<meta name="claude:search" content="Thư viện prompt để giao việc cho AI lập trình: 30 task chia thành 7 đợt cho tính năng họp video giống Google Meet trên nền LiveKit. Mỗi task có nút sao chép kèm hợp đồng chung, xem toàn văn và ô đánh dấu đã xong. Trang dạng checklist dự án với dải tiêu đề xanh đậm, có tìm kiếm và lọc theo repo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e6eaf5);--muted:light-dark(#4b5a7c,#a9b4cf);--panel:light-dark(#ffffff,#0e1a3d);--soft:light-dark(#f2f4fa,#0b1533);--line:light-dark(#d8deeb,#22305c);--band:#0b1f4b;--accent:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.top{background:var(--band);color:#fff;padding-block:clamp(28px,5vw,56px)}
+.top h1{font-size:clamp(32px,5.2vw,52px);line-height:1.05}
+.lead{max-width:68ch;margin:14px 0 22px;font-size:17px;color:#d9e1f5}
+.lead b{color:#fff}
+.prog{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.bar{flex:1 1 220px;height:10px;background:#ffffff26;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s}
+#ptext{font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.steps a{display:block;color:#fff;text-decoration:none;background:#ffffff14;border-radius:10px;padding:10px 12px}
+.steps a:hover,.steps a:focus-visible{background:#ffffff26}
+.steps span{display:block;font-size:14px;color:#c5cfe8}
+.steps .mini{height:4px;background:#ffffff26;border-radius:99px;margin-top:8px;overflow:hidden}
+.steps .mini i{display:block;height:100%;background:var(--accent)}
+.links{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.links .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+.links a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:500;font-size:15px}
+.links a:hover,.links a:focus-visible{background:var(--soft)}
+main{padding-block:28px 64px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:28px}
+.card{background:var(--soft);border-radius:14px;padding:18px 20px}
+.card h2{font-size:20px;margin-bottom:8px}
+.card ol{margin:0;padding-left:20px}
+.card li{margin:4px 0}
+.warn{background:light-dark(#fde7ef,#3a0d22)}
+.warn h2{color:var(--accent)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+#q{flex:1 1 260px;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,#q:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.pri:hover{border-color:var(--accent);filter:brightness(1.08)}
+h2.batch{font-size:clamp(22px,3vw,28px);margin:34px 0 4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+h2.batch small{font-family:"Red Hat Text",sans-serif;font-size:15px;font-weight:500;color:var(--muted)}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.task h3{font-size:18px;line-height:1.3}
+.tid{display:inline-block;font-size:14px;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--bg);margin-right:6px;vertical-align:2px}
+.done .tid{background:var(--accent);color:#fff}
+.done h3{color:var(--muted)}
+.meta{margin:4px 0 10px;color:var(--muted);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.chk{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted);padding-top:2px;cursor:pointer}
+.chk input{width:24px;height:24px;accent-color:var(--accent);cursor:pointer}
+pre{overflow:auto;max-height:65vh;margin:12px 0 0;padding:14px 16px;background:var(--soft);border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.empty{padding:24px 0;color:var(--muted)}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.box{background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;width:min(720px,100%)}
+.box textarea{width:100%;height:50vh;font:13px/1.5 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px}
+.box p{margin:0 0 10px}
+.box .acts{margin-top:12px;justify-content:flex-end}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Bộ prompt EduMeet</h1>
+    <p class="lead">30 task chia thành 7 đợt để làm tính năng họp video giống Google Meet cho EduSocial. Mỗi lần giao việc: mở một phiên AI mới, bấm <b>Sao chép kèm hợp đồng</b>, dán vào rồi để AI làm. Xong task nào thì đánh dấu ở ô bên trái.</p>
+    <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptext">Đã xong 0/30</span></div>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</header>
+<nav class="links" aria-label="Các đợt"><div class="wrap" id="links"><a href="#hop-dong">Hợp đồng chung</a></div></nav>
+<main class="wrap">
+  <section class="intro">
+    <div class="card">
+      <h2>Cách giao việc cho AI</h2>
+      <ol>
+        <li>Mở AI lập trình ở thư mục gốc <code>edu-social-media-system/</code> để AI thấy cả 3 repo.</li>
+        <li>Mỗi task dùng một phiên mới. Dán bản "kèm hợp đồng", hoặc bảo AI đọc <code>edu-social-media/docs/google-meet/00-hop-dong-chung.md</code> và file task.</li>
+        <li>Làm đúng thứ tự trong từng đợt. Các ô "cần trước" cho biết task nào phải xong trước.</li>
+        <li>Sau mỗi task: chạy phần "Kiểm tra", xem diff, rồi commit trên nhánh <code>feature/meet</code>.</li>
+      </ol>
+    </div>
+    <div class="card warn">
+      <h2>Việc cần làm ngay</h2>
+      <p>File <code>edu-social-media/.env.example</code> đang chứa app password Gmail thật và đã được đẩy lên GitHub. Hãy thu hồi app password đó trong tài khoản Google, rồi tạo mật khẩu mới chỉ để trong <code>.env</code>. Task T01 có thay giá trị trong file này bằng giá trị mẫu, nhưng mật khẩu cũ vẫn còn trong lịch sử git.</p>
+    </div>
+  </section>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Tìm task, ví dụ: ghi hình, STOMP, T22" aria-label="Tìm task">
+    <div class="chips" id="chips" role="group" aria-label="Lọc theo repo">
+      <button data-f="all" aria-pressed="true">Tất cả</button>
+      <button data-f="be" aria-pressed="false">Backend</button>
+      <button data-f="fe" aria-pressed="false">FE</button>
+      <button data-f="admin" aria-pressed="false">Admin</button>
+      <button data-f="todo" aria-pressed="false">Chưa xong</button>
+    </div>
+  </div>
+  <section id="list"><p class="empty">Đang tải danh sách prompt…</p></section>
+</main>
+<div class="modal" id="fb" hidden role="dialog" aria-modal="true" aria-labelledby="fbt">
+  <div class="box">
+    <p id="fbt"><b>Trình duyệt không cho sao chép tự động.</b> Nội dung đã được chọn sẵn: nhấn Ctrl+C (⌘+C trên Mac) để sao chép.</p>
+    <textarea id="fbx" readonly aria-label="Nội dung prompt"></textarea>
+    <div class="acts"><button id="fbc">Đóng</button></div>
+  </div>
+</div>
+<script>
+{
+  const KEY = 'edumeet-prompts-done';
+  let done = new Set();
+  try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const plain = s => String(s ?? '').replace(/`/g, '');
+  const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+  const tags = r => {
+    if (/cả 3/.test(r)) return ['be', 'fe', 'admin'];
+    const t = [];
+    if (/edu-social-media(?!-admin)/.test(r)) t.push('be');
+    if (/social-media-fe/.test(r)) t.push('fe');
+    if (/edu-social-media-admin/.test(r)) t.push('admin');
+    return t;
+  };
+  const list = document.getElementById('list');
+  const steps = document.getElementById('steps');
+  const links = document.getElementById('links');
+  const q = document.getElementById('q');
+  let tasks = [], contract = null, filter = 'all', query = '';
+  const batches = () => [...new Set(tasks.map(t => t.batch))];
+  const anchor = b => 'dot-' + b.match(/\d/)[0];
+
+  const card = t => `<article class="task${done.has(t.id) ? ' done' : ''}" id="${esc(t.id)}">
+      <label class="chk"><input type="checkbox" data-done="${esc(t.id)}"${done.has(t.id) ? ' checked' : ''}>Xong</label>
+      <div>
+        <h3><span class="tid">${esc(t.id)}</span>${esc(plain(t.title))}</h3>
+        <p class="meta">${esc(plain(t.repo))} · cần trước: ${esc(plain(t.deps))} · độ lớn ${esc(t.size)}</p>
+        <div class="acts">
+          <button class="pri" data-copy="${esc(t.id)}" data-with="1">Sao chép kèm hợp đồng</button>
+          <button data-copy="${esc(t.id)}">Chỉ task</button>
+          <button data-view="${esc(t.id)}" aria-expanded="false">Xem nội dung</button>
+        </div>
+        <pre hidden></pre>
+      </div>
+    </article>`;
+
+  function renderHeader() {
+    const total = tasks.length, n = tasks.filter(t => done.has(t.id)).length;
+    document.getElementById('pbar').style.width = (total ? n / total * 100 : 0) + '%';
+    document.getElementById('ptext').textContent = `Đã xong ${n}/${total}`;
+    steps.innerHTML = batches().map(b => {
+      const ts = tasks.filter(t => t.batch === b), d = ts.filter(t => done.has(t.id)).length;
+      return `<li><a href="#${anchor(b)}">${esc(b)}<span>${d}/${ts.length} task</span><div class="mini"><i style="width:${d / ts.length * 100}%"></i></div></a></li>`;
+    }).join('');
+  }
+
+  function renderList() {
+    const fq = fold(query.trim());
+    const show = t => (filter === 'all' || (filter === 'todo' ? !done.has(t.id) : tags(t.repo).includes(filter)))
+      && (!fq || fold(t.id + ' ' + t.title + ' ' + t.text).includes(fq));
+    let html = `<h2 class="batch" id="hop-dong">Hợp đồng chung <small>dán kèm mọi task, hoặc để AI tự đọc file</small></h2>
+      <article class="task" id="contract"><span></span><div>
+        <h3><span class="tid">00</span>${esc(plain(contract.title))}</h3>
+        <p class="meta">Tên bảng, API, sự kiện, cấu hình dùng chung cho mọi task · ${esc(contract.file)}</p>
+        <div class="acts"><button class="pri" data-copy="contract">Sao chép hợp đồng</button><button data-view="contract" aria-expanded="false">Xem nội dung</button></div>
+        <pre hidden></pre></div></article>`;
+    let count = 0;
+    for (const b of batches()) {
+      const ts = tasks.filter(t => t.batch === b && show(t));
+      if (!ts.length) continue;
+      count += ts.length;
+      const all = tasks.filter(t => t.batch === b);
+      html += `<h2 class="batch" id="${anchor(b)}">${esc(b)} <small>${all.filter(t => done.has(t.id)).length}/${all.length} đã xong</small></h2>` + ts.map(card).join('');
+    }
+    if (!count) html += '<p class="empty">Không có task nào khớp bộ lọc.</p>';
+    list.innerHTML = html;
+  }
+
+  function renderLinks() {
+    links.innerHTML = '<a href="#hop-dong">Hợp đồng chung</a>' + batches().map(b => `<a href="#${anchor(b)}">${esc(b.split('·')[0].trim())}</a>`).join('');
+  }
+
+  const byId = id => id === 'contract' ? contract : tasks.find(t => t.id === id);
+  const fb = document.getElementById('fb'), fbx = document.getElementById('fbx');
+  const openFallback = text => { fbx.value = text; fb.hidden = false; fbx.focus(); fbx.select(); };
+  document.getElementById('fbc').addEventListener('click', () => { fb.hidden = true; });
+  fb.addEventListener('keydown', e => { if (e.key === 'Escape') fb.hidden = true; });
+
+  async function copy(btn) {
+    const rec = byId(btn.dataset.copy);
+    if (!rec) return;
+    const text = btn.dataset.with ? contract.text + '\n\n---\n\n' + rec.text : rec.text;
+    try {
+      await navigator.clipboard.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = 'Đã sao chép';
+      setTimeout(() => { btn.textContent = old; }, 1600);
+    } catch (e) { openFallback(text); }
+  }
+
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-copy]');
+    if (c) { copy(c); return; }
+    const v = e.target.closest('[data-view]');
+    if (v) {
+      const pre = v.closest('.task').querySelector('pre');
+      if (!pre.textContent) pre.textContent = byId(v.dataset.view).text;
+      pre.hidden = !pre.hidden;
+      v.setAttribute('aria-expanded', String(!pre.hidden));
+      v.textContent = pre.hidden ? 'Xem nội dung' : 'Thu gọn';
+      return;
+    }
+    const f = e.target.closest('[data-f]');
+    if (f) {
+      filter = f.dataset.f;
+      document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', String(b === f)));
+      renderList();
+    }
+  });
+
+  document.addEventListener('change', e => {
+    const id = e.target.dataset && e.target.dataset.done;
+    if (!id) return;
+    e.target.checked ? done.add(id) : done.delete(id);
+    save();
+    e.target.closest('.task').classList.toggle('done', e.target.checked);
+    renderHeader();
+    if (filter === 'todo') renderList();
+  });
+
+  let timer;
+  q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { query = q.value; renderList(); }, 150); });
+
+  fetch('prompts.json')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      tasks = d.filter(x => x.kind === 'task');
+      contract = d.find(x => x.kind === 'contract');
+      renderHeader();
+      renderLinks();
+      renderList();
+      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    })
+    .catch(() => { list.innerHTML = '<p class="empty">Không tải được danh sách prompt. Hãy tải lại trang.</p>'; });
+}
+</script>
+</body>
+</html>
