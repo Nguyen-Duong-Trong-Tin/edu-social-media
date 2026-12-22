@@ -18,10 +18,12 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.meetings.MeetingCreateDto;
 import com.eduSocialMedia.dtos.meetings.MeetingDetailResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingFindDto;
+import com.eduSocialMedia.dtos.meetings.MeetingJoinResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingUpdateDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.client.ClientMeetingJoinService;
 import com.eduSocialMedia.services.client.ClientMeetingService;
 
 import jakarta.validation.Valid;
@@ -30,9 +32,11 @@ import jakarta.validation.Valid;
 @RequestMapping("/v1/meetings")
 public class ClientMeetingController {
   private final ClientMeetingService meetingService;
+  private final ClientMeetingJoinService meetingJoinService;
 
-  ClientMeetingController(ClientMeetingService meetingService) {
+  ClientMeetingController(ClientMeetingService meetingService, ClientMeetingJoinService meetingJoinService) {
     this.meetingService = meetingService;
+    this.meetingJoinService = meetingJoinService;
   }
 
   @PostMapping
@@ -68,5 +72,18 @@ public class ClientMeetingController {
   @Auth({ AuthTypeEnum.USER })
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable String code, @CurrentUser UserEntity me) {
     return this.meetingService.delete(code, me);
+  }
+
+  @PostMapping("/{code}/join")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<MeetingJoinResponseDto>> join(@PathVariable String code,
+      @CurrentUser UserEntity me) {
+    return this.meetingJoinService.join(code, me);
+  }
+
+  @PostMapping("/{code}/end")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<Object>> end(@PathVariable String code, @CurrentUser UserEntity me) {
+    return this.meetingJoinService.end(code, me);
   }
 }

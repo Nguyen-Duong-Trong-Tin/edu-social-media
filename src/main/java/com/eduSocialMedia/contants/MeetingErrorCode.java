@@ -4,6 +4,10 @@ package com.eduSocialMedia.contants;
  * Codes the meeting APIs return as the first item of "errors".
  */
 public final class MeetingErrorCode {
+  public static final String ASK_TO_JOIN = "ASK_TO_JOIN";
+  public static final String WAIT_FOR_HOST = "WAIT_FOR_HOST";
+  public static final String ACCESS_DENIED = "ACCESS_DENIED";
+  public static final String MEETING_NOT_LIVE = "MEETING_NOT_LIVE";
   public static final String NOT_HOST = "NOT_HOST";
   public static final String NOT_GROUP_MANAGER = "NOT_GROUP_MANAGER";
 

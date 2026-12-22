@@ -1,14 +1,12 @@
 package com.eduSocialMedia.services.client.impls;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -42,14 +40,14 @@ import com.eduSocialMedia.repositories.entities.MeetingParticipantEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingRoomStateService;
+import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.services.client.ClientMeetingService;
 import com.eduSocialMedia.utils.GroupMembershipUtil;
 import com.eduSocialMedia.utils.LiveKitIdentityUtil;
 import com.eduSocialMedia.utils.MeetingAccessUtil;
 import com.eduSocialMedia.utils.MeetingCodeUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.eduSocialMedia.utils.MeetingTimeUtil;
 
 import livekit.LivekitModels.ParticipantInfo;
 import lombok.extern.slf4j.Slf4j;
@@ -73,15 +71,17 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
   private final MeetingAccessUtil meetingAccessUtil;
   private final MeetingCodeUtil meetingCodeUtil;
   private final LiveKitService liveKitService;
-  private final ObjectMapper objectMapper;
-  private final ZoneId timezone;
+  private final MeetingRoomStateService meetingRoomStateService;
+  private final MeetingSessionLifecycleService meetingSessionLifecycleService;
+  private final MeetingTimeUtil meetingTimeUtil;
 
   ClientMeetingServiceImpl(MeetingConverter meetingConverter, MeetingRepository meetingRepository,
       MeetingParticipantRepository meetingParticipantRepository, MeetingSessionRepository meetingSessionRepository,
       MeetingAdmissionRepository meetingAdmissionRepository, GroupRepository groupRepository,
       UserRepository userRepository, GroupMembershipUtil groupMembershipUtil, MeetingAccessUtil meetingAccessUtil,
-      MeetingCodeUtil meetingCodeUtil, LiveKitService liveKitService, ObjectMapper objectMapper,
-      @Value("${meeting.timezone}") String timezone) {
+      MeetingCodeUtil meetingCodeUtil, LiveKitService liveKitService,
+      MeetingRoomStateService meetingRoomStateService, MeetingSessionLifecycleService meetingSessionLifecycleService,
+      MeetingTimeUtil meetingTimeUtil) {
     this.meetingConverter = meetingConverter;
     this.meetingRepository = meetingRepository;
     this.meetingParticipantRepository = meetingParticipantRepository;
@@ -93,8 +93,9 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     this.meetingAccessUtil = meetingAccessUtil;
     this.meetingCodeUtil = meetingCodeUtil;
     this.liveKitService = liveKitService;
-    this.objectMapper = objectMapper;
-    this.timezone = ZoneId.of(timezone);
+    this.meetingRoomStateService = meetingRoomStateService;
+    this.meetingSessionLifecycleService = meetingSessionLifecycleService;
+    this.meetingTimeUtil = meetingTimeUtil;
   }
 
   @Override
@@ -142,7 +143,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       Pageable pageable, UserEntity me) {
     Page<MeetingEntity> pageResult = this.meetingRepository.findAll(
         this.meetingRepository.hasCriteria(query, me.getId(), this.groupMembershipUtil.findGroupIds(me.getId()),
-            LocalDateTime.now(this.timezone)),
+            this.meetingTimeUtil.now()),
         PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
 
     List<Long> meetingIds = pageResult.getContent().stream().map(MeetingEntity::getId).toList();
@@ -213,8 +214,8 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     return ResponseDto.success(this.meetingConverter.toMeetingResponseDto(meeting, findActiveSession(meeting)));
   }
 
+  // Not transactional: ending the call goes through LiveKit
   @Override
-  @Transactional
   public ResponseEntity<ResponseDto<Object>> delete(String code, UserEntity me) {
     MeetingEntity meeting = this.meetingRepository.findByCodeAndIsDeletedFalse(code).orElse(null);
     if (meeting == null) {
@@ -224,6 +225,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       return ResponseDto.forbidden(List.of(MeetingErrorCode.NOT_HOST));
     }
 
+    this.meetingSessionLifecycleService.endActiveSession(meeting);
     meeting.setIsDeleted(true);
     this.meetingRepository.save(meeting);
 
@@ -252,7 +254,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     if (!end.isAfter(start)) {
       return "Scheduled end must be after the start";
     }
-    LocalDateTime earliest = LocalDateTime.now(this.timezone).minusMinutes(PAST_START_TOLERANCE_MINUTES);
+    LocalDateTime earliest = this.meetingTimeUtil.now().minusMinutes(PAST_START_TOLERANCE_MINUTES);
     if (start.isBefore(earliest) && !start.equals(currentStart)) {
       return "Scheduled start must not be in the past";
     }
@@ -310,21 +312,12 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
   }
 
   private MeetingLiveParticipantDto toLiveParticipantDto(ParticipantInfo participant) {
-    JsonNode metadata = parseMetadata(participant);
+    Map<String, Object> metadata = this.meetingRoomStateService.parseParticipantMetadata(participant.getMetadata());
     return MeetingLiveParticipantDto.builder()
         // Null for guests
         .userId(LiveKitIdentityUtil.userIdOf(participant.getIdentity()))
-        .fullName(metadata.path("fullName").asText(participant.getName()))
-        .avatar(metadata.path("avatar").asText(null))
+        .fullName((String) metadata.getOrDefault("fullName", participant.getName()))
+        .avatar((String) metadata.get("avatar"))
         .build();
-  }
-
-  private JsonNode parseMetadata(ParticipantInfo participant) {
-    try {
-      return this.objectMapper.readTree(participant.getMetadata());
-    } catch (JsonProcessingException ex) {
-      log.warn("Participant {} has invalid metadata", participant.getIdentity());
-      return this.objectMapper.createObjectNode();
-    }
   }
 }

@@ -50,9 +50,12 @@ import com.eduSocialMedia.repositories.entities.MeetingParticipantEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingSessionLifecycleService;
+import com.eduSocialMedia.services.impls.MeetingRoomStateServiceImpl;
 import com.eduSocialMedia.utils.GroupMembershipUtil;
 import com.eduSocialMedia.utils.MeetingAccessUtil;
 import com.eduSocialMedia.utils.MeetingCodeUtil;
+import com.eduSocialMedia.utils.MeetingTimeUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import livekit.LivekitModels.ParticipantInfo;
@@ -87,6 +90,9 @@ class ClientMeetingServiceImplTest {
   @Mock
   private LiveKitService liveKitService;
 
+  @Mock
+  private MeetingSessionLifecycleService meetingSessionLifecycleService;
+
   private ClientMeetingServiceImpl meetingService;
 
   @BeforeEach
@@ -95,7 +101,9 @@ class ClientMeetingServiceImplTest {
         "http://localhost:5173/");
     this.meetingService = new ClientMeetingServiceImpl(converter, meetingRepository, meetingParticipantRepository,
         meetingSessionRepository, meetingAdmissionRepository, groupRepository, userRepository, groupMembershipUtil,
-        meetingAccessUtil, meetingCodeUtil, liveKitService, new ObjectMapper(), TIMEZONE);
+        meetingAccessUtil, meetingCodeUtil, liveKitService,
+        new MeetingRoomStateServiceImpl(meetingSessionRepository, liveKitService, new ObjectMapper()),
+        meetingSessionLifecycleService, new MeetingTimeUtil(TIMEZONE));
 
     lenient().when(meetingCodeUtil.generateUniqueCode()).thenReturn(CODE);
     lenient().when(meetingRepository.save(any())).thenAnswer(call -> call.getArgument(0));
@@ -247,6 +255,17 @@ class ClientMeetingServiceImplTest {
         .containsExactly("NOT_HOST");
     assertThat(meetingService.delete(CODE, me).getBody().getErrors()).containsExactly("NOT_HOST");
     assertThat(meeting.getIsDeleted()).isFalse();
+    verifyNoInteractions(meetingSessionLifecycleService);
+  }
+
+  @Test
+  void deleteEndsTheCallFirst() {
+    MeetingEntity meeting = givenMeeting(true);
+    lenient().when(meetingAccessUtil.resolveRole(meeting, 3L)).thenReturn(MeetingRoleEnum.HOST);
+
+    assertThat(meetingService.delete(CODE, me).getStatusCode().value()).isEqualTo(200);
+    verify(meetingSessionLifecycleService).endActiveSession(meeting);
+    assertThat(meeting.getIsDeleted()).isTrue();
   }
 
   @Test
