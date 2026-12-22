@@ -19,6 +19,7 @@ public final class MeetingErrorCode {
   public static final String POLL_CLOSED = "POLL_CLOSED";
   public static final String BREAKOUTS_ALREADY_OPEN = "BREAKOUTS_ALREADY_OPEN";
   public static final String BREAKOUT_CLOSING = "BREAKOUT_CLOSING";
+  public static final String GUESTS_NOT_ALLOWED = "GUESTS_NOT_ALLOWED";
   public static final String NOT_ASSIGNED = "NOT_ASSIGNED";
   public static final String AI_NOT_CONFIGURED = "AI_NOT_CONFIGURED";
   public static final String SESSION_NOT_ENDED = "SESSION_NOT_ENDED";

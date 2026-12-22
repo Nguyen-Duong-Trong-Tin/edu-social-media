@@ -6,6 +6,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.eduSocialMedia.events.MeetingGuestJoinedEvent;
 import com.eduSocialMedia.events.MeetingParticipantJoinedEvent;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
 import com.eduSocialMedia.repositories.MeetingBreakoutRoomRepository;
@@ -67,6 +68,11 @@ public class MeetingWebhookServiceImpl implements MeetingWebhookService {
   }
 
   private void onParticipantJoined(WebhookEvent event) {
+    Long guestRequestId = LiveKitIdentityUtil.guestRequestIdOf(event.getParticipant().getIdentity());
+    if (guestRequestId != null) {
+      this.eventPublisher.publishEvent(new MeetingGuestJoinedEvent(event.getRoom().getName(), guestRequestId));
+      return;
+    }
     if (this.meetingAttendanceRepository.findByParticipantSid(event.getParticipant().getSid()).isPresent()) {
       return;
     }

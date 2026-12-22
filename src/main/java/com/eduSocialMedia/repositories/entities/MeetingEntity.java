@@ -84,6 +84,11 @@ public class MeetingEntity extends BaseEntity {
   @Builder.Default
   private Boolean allowCamera = true;
 
+  // People without an account may ask to join, unless the access type is RESTRICTED
+  @Column(name = "allow_guests", nullable = false)
+  @Builder.Default
+  private Boolean allowGuests = false;
+
   // SEQUENCE of the calendar file: goes up with every change invitees are told about
   @Column(name = "ics_sequence", nullable = false)
   @Builder.Default

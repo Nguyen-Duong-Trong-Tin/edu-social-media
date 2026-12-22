@@ -21,10 +21,12 @@ public final class MeetingEventData {
       boolean guest, Long guestRequestId) {
   }
 
-  public record JoinRequestCanceled(Long userId) {
+  // Either the user or the guest request is null, also below
+  public record JoinRequestCanceled(Long userId, Long guestRequestId) {
   }
 
-  public record JoinRequestResolved(Long userId, MeetingAdmissionStatusEnum status, String resolvedByName) {
+  public record JoinRequestResolved(Long userId, Long guestRequestId, MeetingAdmissionStatusEnum status,
+      String resolvedByName) {
   }
 
   public record Invited(String title, LocalDateTime scheduledStartAt, String invitedByName) {

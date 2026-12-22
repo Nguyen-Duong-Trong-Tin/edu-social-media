@@ -6,7 +6,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import com.eduSocialMedia.enums.MeetingAdmissionStatusEnum;
+import com.eduSocialMedia.events.MeetingGuestJoinedEvent;
 import com.eduSocialMedia.events.MeetingParticipantJoinedEvent;
+import com.eduSocialMedia.repositories.MeetingGuestRequestRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.services.LiveKitService;
@@ -24,12 +27,15 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class MeetingRemovalListener {
   private final MeetingSessionRepository meetingSessionRepository;
+  private final MeetingGuestRequestRepository guestRequestRepository;
   private final MeetingAccessUtil meetingAccessUtil;
   private final LiveKitService liveKitService;
 
-  MeetingRemovalListener(MeetingSessionRepository meetingSessionRepository, MeetingAccessUtil meetingAccessUtil,
+  MeetingRemovalListener(MeetingSessionRepository meetingSessionRepository,
+      MeetingGuestRequestRepository guestRequestRepository, MeetingAccessUtil meetingAccessUtil,
       LiveKitService liveKitService) {
     this.meetingSessionRepository = meetingSessionRepository;
+    this.guestRequestRepository = guestRequestRepository;
     this.meetingAccessUtil = meetingAccessUtil;
     this.liveKitService = liveKitService;
   }
@@ -45,5 +51,14 @@ public class MeetingRemovalListener {
     String roomName = session.getLivekitRoom();
     TransactionUtil.runAfterCommit(() -> this.liveKitService.removeParticipant(roomName,
         LiveKitIdentityUtil.identityOf(event.userId())));
+  }
+
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+  public void onGuestJoined(MeetingGuestJoinedEvent event) {
+    if (this.guestRequestRepository.existsByIdAndStatus(event.guestRequestId(), MeetingAdmissionStatusEnum.REMOVED)) {
+      log.info("Guest {} came back to {} after being removed", event.guestRequestId(), event.livekitRoom());
+      this.liveKitService.removeParticipant(event.livekitRoom(),
+          LiveKitIdentityUtil.identityOfGuest(event.guestRequestId()));
+    }
   }
 }

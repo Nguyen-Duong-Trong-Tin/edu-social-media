@@ -132,7 +132,7 @@ public class ClientMeetingJoinRequestServiceImpl implements ClientMeetingJoinReq
     }
     this.realtimeService.sendToUsers(this.meetingAccessUtil.findHostUserIds(meeting),
         event(RealtimeEventType.JOIN_REQUEST_CANCELED, meeting,
-            new MeetingEventData.JoinRequestCanceled(me.getId())));
+            new MeetingEventData.JoinRequestCanceled(me.getId(), null)));
     return ResponseDto.success(null);
   }
 
@@ -230,7 +230,7 @@ public class ClientMeetingJoinRequestServiceImpl implements ClientMeetingJoinReq
       Long userId = admission.getUser().getId();
       this.realtimeService.sendToUser(userId, event(userEventType, meeting, Map.of()));
       this.realtimeService.sendToUsers(otherHostIds, event(RealtimeEventType.JOIN_REQUEST_RESOLVED, meeting,
-          new MeetingEventData.JoinRequestResolved(userId, decision, me.getFullName())));
+          new MeetingEventData.JoinRequestResolved(userId, null, decision, me.getFullName())));
     }
   }
 

@@ -26,6 +26,11 @@ public interface MeetingRoomStateService {
   String buildParticipantMetadata(UserEntity user, MeetingRoleEnum role, Long handRaisedAt);
 
   /**
+   * For somebody without an account.
+   */
+  String buildGuestMetadata(String displayName);
+
+  /**
    * Like buildRoomMetadata, for a breakout room: nothing is recorded or written down there.
    */
   String buildBreakoutMetadata(MeetingEntity meeting, MeetingSessionEntity session, Long breakoutId);

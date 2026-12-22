@@ -4,13 +4,14 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * Maps users to LiveKit participant identities ("user-{userId}") and back.
+ * Maps users ("user-{userId}") and guests ("guest-{guestRequestId}") to LiveKit participant identities and back.
  */
 public final class LiveKitIdentityUtil {
   private static final String USER_PREFIX = "user-";
   private static final String GUEST_PREFIX = "guest-";
   // Only the form identityOf produces: no sign, no leading zero
   private static final Pattern USER_IDENTITY = Pattern.compile("user-(0|[1-9][0-9]*)");
+  private static final Pattern GUEST_IDENTITY = Pattern.compile("guest-(0|[1-9][0-9]*)");
 
   private LiveKitIdentityUtil() {
   }
@@ -18,6 +19,11 @@ public final class LiveKitIdentityUtil {
   public static String identityOf(Long userId) {
     Objects.requireNonNull(userId, "userId");
     return USER_PREFIX + userId;
+  }
+
+  public static String identityOfGuest(Long guestRequestId) {
+    Objects.requireNonNull(guestRequestId, "guestRequestId");
+    return GUEST_PREFIX + guestRequestId;
   }
 
   /**
@@ -31,11 +37,22 @@ public final class LiveKitIdentityUtil {
    * The user id inside a "user-{userId}" identity, or null for anything else (guests, egress, malformed values).
    */
   public static Long userIdOf(String identity) {
-    if (identity == null || !USER_IDENTITY.matcher(identity).matches()) {
+    return idOf(identity, USER_IDENTITY, USER_PREFIX);
+  }
+
+  /**
+   * The guest request id inside a "guest-{guestRequestId}" identity, or null for anything else.
+   */
+  public static Long guestRequestIdOf(String identity) {
+    return idOf(identity, GUEST_IDENTITY, GUEST_PREFIX);
+  }
+
+  private static Long idOf(String identity, Pattern pattern, String prefix) {
+    if (identity == null || !pattern.matcher(identity).matches()) {
       return null;
     }
     try {
-      return Long.valueOf(identity.substring(USER_PREFIX.length()));
+      return Long.valueOf(identity.substring(prefix.length()));
     } catch (NumberFormatException ex) {
       // Too many digits for a Long
       return null;

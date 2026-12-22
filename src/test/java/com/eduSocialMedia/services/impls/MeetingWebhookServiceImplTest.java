@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.eduSocialMedia.events.MeetingGuestJoinedEvent;
 import com.eduSocialMedia.events.MeetingParticipantJoinedEvent;
 import com.eduSocialMedia.events.MeetingSessionEndedEvent;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
@@ -133,13 +134,22 @@ class MeetingWebhookServiceImplTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "guest-3", "EG_recorder", "user-x" })
+  @ValueSource(strings = { "guest-x", "EG_recorder", "user-x" })
   void ignoresParticipantsThatAreNotUsers(String identity) {
     webhookService.handle(event("participant_joined", identity, "PA_1", T0, T0));
     webhookService.handle(event("participant_left", identity, "PA_1", T0, T0));
 
     assertThat(rows).isEmpty();
     verify(eventPublisher, never()).publishEvent(any());
+  }
+
+  @Test
+  void guestsHaveNoAttendanceButAreCheckedOnTheWayIn() {
+    webhookService.handle(event("participant_joined", "guest-3", "PA_1", T0, T0));
+    webhookService.handle(event("participant_left", "guest-3", "PA_1", T0, T0));
+
+    assertThat(rows).isEmpty();
+    verify(eventPublisher).publishEvent(new MeetingGuestJoinedEvent(ROOM, 3L));
   }
 
   @Test

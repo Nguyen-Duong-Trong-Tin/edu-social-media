@@ -77,11 +77,7 @@ public class ClientMeetingHostServiceImpl implements ClientMeetingHostService {
   @Override
   public ResponseEntity<ResponseDto<Object>> mute(String code, Long userId, MeetingTrackSourceEnum source,
       UserEntity me) {
-    List<String> sources = switch (source == null ? MeetingTrackSourceEnum.MICROPHONE : source) {
-      case MICROPHONE -> List.of("microphone");
-      case CAMERA -> List.of("camera");
-      case SCREEN_SHARE -> List.of("screen_share", "screen_share_audio");
-    };
+    List<String> sources = (source == null ? MeetingTrackSourceEnum.MICROPHONE : source).getLivekitSources();
     return asHost(code, me, (meeting, session) -> {
       if (!this.meetingAccessUtil.canModerate(roleOf(meeting, me.getId()), roleOf(meeting, userId))) {
         return notHost();

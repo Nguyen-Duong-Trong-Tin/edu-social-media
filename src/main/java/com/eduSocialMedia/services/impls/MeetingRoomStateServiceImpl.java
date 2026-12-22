@@ -79,6 +79,7 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     settings.put("allowMicrophone", meeting.getAllowMicrophone());
     settings.put("allowCamera", meeting.getAllowCamera());
     settings.put("muteOnEntry", meeting.getMuteOnEntry());
+    settings.put("allowGuests", meeting.getAllowGuests());
 
     UserEntity startedBy = recordingOrNull == null ? null : recordingOrNull.getStartedBy();
     Map<String, Object> recording = new LinkedHashMap<>();
@@ -115,14 +116,24 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     return toJson(metadata);
   }
 
+  @Override
+  public String buildGuestMetadata(String displayName) {
+    return toJson(describe(null, displayName, null, MeetingRoleEnum.PARTICIPANT, null));
+  }
+
   private static Map<String, Object> describe(UserEntity user, MeetingRoleEnum role, Long handRaisedAt) {
+    return describe(user.getId(), user.getFullName(), user.getAvatar(), role, handRaisedAt);
+  }
+
+  private static Map<String, Object> describe(Long userIdOrNull, String fullName, String avatar,
+      MeetingRoleEnum role, Long handRaisedAt) {
     Map<String, Object> metadata = new LinkedHashMap<>();
-    metadata.put("userId", user.getId());
-    metadata.put("fullName", user.getFullName());
-    metadata.put("avatar", user.getAvatar());
+    metadata.put("userId", userIdOrNull);
+    metadata.put("fullName", fullName);
+    metadata.put("avatar", avatar);
     metadata.put(ROLE, role);
     metadata.put(HAND_RAISED_AT, handRaisedAt);
-    metadata.put("guest", false);
+    metadata.put("guest", userIdOrNull == null);
     return metadata;
   }
 

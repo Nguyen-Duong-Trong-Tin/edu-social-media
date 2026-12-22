@@ -41,6 +41,7 @@ public class MeetingResponseDto extends BaseResponseDto {
   private Boolean allowReactions;
   private Boolean allowMicrophone;
   private Boolean allowCamera;
+  private Boolean allowGuests;
 
   private Boolean live;
   private Long activeSessionId;

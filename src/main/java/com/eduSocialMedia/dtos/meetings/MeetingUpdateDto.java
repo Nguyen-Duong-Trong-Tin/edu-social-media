@@ -32,4 +32,5 @@ public class MeetingUpdateDto {
   private Boolean allowReactions;
   private Boolean allowMicrophone;
   private Boolean allowCamera;
+  private Boolean allowGuests;
 }
