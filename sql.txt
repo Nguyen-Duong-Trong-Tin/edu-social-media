@@ -44,7 +44,12 @@ INSERT INTO permissions (name, code, category, created_at, updated_at) VALUES
 ('Delete Chats', 'PERM_DELETE_CHATS', 'Chat Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Create Sidebar Links', 'PERM_CREATE_SIDEBAR_LINKS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Edit Sidebar Links', 'PERM_EDIT_SIDEBAR_LINKS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Delete Sidebar Links', 'PERM_DELETE_SIDEBAR_LINKS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+('Delete Sidebar Links', 'PERM_DELETE_SIDEBAR_LINKS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('View Meetings', 'PERM_VIEW_MEETINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Edit Meetings', 'PERM_EDIT_MEETINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Delete Meetings', 'PERM_DELETE_MEETINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('View Recordings', 'PERM_VIEW_RECORDINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Delete Recordings', 'PERM_DELETE_RECORDINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (code) DO NOTHING;
 
 -- Roles
@@ -180,7 +185,10 @@ INSERT INTO setting_sidebar_links (name, path, icon, is_exact, sort_order, permi
 ('User articles', '/user-articles', 'UserPen', FALSE, 9, 'PERM_VIEW_POSTS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Chat rooms', '/chat-rooms', 'MessageCircle', FALSE, 9, 'PERM_VIEW_CHATS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Chat messages', '/chat-messages', 'Send', FALSE, 10, 'PERM_VIEW_CHATS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Settings', '/settings', 'Settings', FALSE, 30, 'PERM_VIEW_SETTINGS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+('Meetings', '/meetings', 'Video', FALSE, 11, 'PERM_VIEW_MEETINGS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Meeting recordings', '/meeting-recordings', 'Film', FALSE, 12, 'PERM_VIEW_RECORDINGS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Settings', '/settings', 'Settings', FALSE, 30, 'PERM_VIEW_SETTINGS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (path) DO NOTHING;
 
 -- users
 INSERT INTO users (full_name, slug, email, password, avatar, cover_photo, bio, is_active, is_deleted, created_at, updated_at) VALUES
