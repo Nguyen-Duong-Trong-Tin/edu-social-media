@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.eduSocialMedia.dtos.ResponseDto;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
   @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -30,5 +33,12 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(ForbiddenException.class)
   public ResponseEntity<ResponseDto<Object>> handleForbidden(ForbiddenException ex) {
     return ResponseDto.forbidden();
+  }
+
+  @ExceptionHandler(LiveKitException.class)
+  public ResponseEntity<ResponseDto<Object>> handleLiveKit(LiveKitException ex) {
+    // The response only says LIVEKIT_UNAVAILABLE, so keep the cause in the log
+    log.warn("{}", ex.getMessage());
+    return ResponseDto.serviceUnavailable(List.of("LIVEKIT_UNAVAILABLE"));
   }
 }

@@ -31,8 +31,34 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- livekit-server is built with Kotlin 2.3.0; without this, Spring Boot downgrades kotlin-stdlib to 2.2.21 -->
+		<kotlin.version>2.3.0</kotlin.version>
 	</properties>
 	
+	<dependencyManagement>
+		<dependencies>
+			<!--
+				OkHttp and protobuf versions that livekit-server is built and tested against. Gradle reads them from the
+				SDK's module metadata but Maven does not, so google-genai would otherwise win with OkHttp 4 (clashing with
+				the okhttp-jvm 5 jar the SDK brings) and protobuf 3 (too old for the SDK's generated classes).
+			-->
+			<dependency>
+				<groupId>com.squareup.okhttp3</groupId>
+				<artifactId>okhttp-bom</artifactId>
+				<version>5.3.2</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-bom</artifactId>
+				<version>4.29.4</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<!-- Source: https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter -->
 		<dependency>
@@ -185,6 +211,13 @@
 		<dependency>
 			<groupId>org.springframework</groupId>
 			<artifactId>spring-web</artifactId>
+		</dependency>
+
+		<!-- Source: https://mvnrepository.com/artifact/io.livekit/livekit-server -->
+		<dependency>
+			<groupId>io.livekit</groupId>
+			<artifactId>livekit-server</artifactId>
+			<version>0.17.1</version>
 		</dependency>
 	</dependencies>
 
