@@ -44,4 +44,13 @@ public final class MeetingEventData {
 
   public record NotesReady(Long sessionId, String title) {
   }
+
+  public record BreakoutAssigned(Long breakoutId, String name, LocalDateTime endsAt) {
+  }
+
+  public record BreakoutClosed(int returnInSeconds) {
+  }
+
+  public record BreakoutHelpRequested(Long breakoutId, String breakoutName, Long userId, String fullName) {
+  }
 }

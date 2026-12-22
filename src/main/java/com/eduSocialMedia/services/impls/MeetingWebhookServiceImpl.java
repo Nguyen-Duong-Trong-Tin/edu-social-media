@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.eduSocialMedia.events.MeetingParticipantJoinedEvent;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
+import com.eduSocialMedia.repositories.MeetingBreakoutRoomRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.MeetingAttendanceEntity;
@@ -27,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 public class MeetingWebhookServiceImpl implements MeetingWebhookService {
   private final MeetingSessionRepository meetingSessionRepository;
   private final MeetingAttendanceRepository meetingAttendanceRepository;
+  private final MeetingBreakoutRoomRepository breakoutRoomRepository;
   private final UserRepository userRepository;
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
   private final MeetingRecordingService meetingRecordingService;
@@ -34,12 +36,14 @@ public class MeetingWebhookServiceImpl implements MeetingWebhookService {
   private final ApplicationEventPublisher eventPublisher;
 
   MeetingWebhookServiceImpl(MeetingSessionRepository meetingSessionRepository,
-      MeetingAttendanceRepository meetingAttendanceRepository, UserRepository userRepository,
+      MeetingAttendanceRepository meetingAttendanceRepository, MeetingBreakoutRoomRepository breakoutRoomRepository,
+      UserRepository userRepository,
       MeetingSessionLifecycleService meetingSessionLifecycleService,
       MeetingRecordingService meetingRecordingService, MeetingTimeUtil meetingTimeUtil,
       ApplicationEventPublisher eventPublisher) {
     this.meetingSessionRepository = meetingSessionRepository;
     this.meetingAttendanceRepository = meetingAttendanceRepository;
+    this.breakoutRoomRepository = breakoutRoomRepository;
     this.userRepository = userRepository;
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
     this.meetingRecordingService = meetingRecordingService;
@@ -85,12 +89,15 @@ public class MeetingWebhookServiceImpl implements MeetingWebhookService {
 
   private void onRoomFinished(WebhookEvent event) {
     this.meetingSessionRepository.findByLivekitRoom(event.getRoom().getName())
+        // Everybody is in a breakout room: the main room is created again when they come back
+        .filter(session -> !this.breakoutRoomRepository.existsBySessionIdAndClosedAtIsNull(session.getId()))
         .ifPresent(session -> this.meetingSessionLifecycleService.endSession(session,
             this.meetingTimeUtil.fromEpoch(event.getCreatedAt())));
   }
 
   /**
-   * Null for rooms that are not ours and for participants that are not users (guests, the egress recorder).
+   * Null for rooms that are not the main room of a session, such as breakout rooms: time spent there does not count.
+   * Also null for participants that are not users (guests, the egress recorder).
    */
   private MeetingAttendanceEntity createAttendance(WebhookEvent event) {
     ParticipantInfo participant = event.getParticipant();

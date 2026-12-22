@@ -10,6 +10,7 @@ import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingJoinResponseDto;
 import com.eduSocialMedia.enums.MeetingJoinModeEnum;
 import com.eduSocialMedia.enums.MeetingRoleEnum;
+import com.eduSocialMedia.repositories.MeetingBreakoutRoomRepository;
 import com.eduSocialMedia.repositories.MeetingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
@@ -34,6 +35,7 @@ public class ClientMeetingJoinServiceImpl implements ClientMeetingJoinService {
 
   private final MeetingRepository meetingRepository;
   private final MeetingSessionRepository meetingSessionRepository;
+  private final MeetingBreakoutRoomRepository breakoutRoomRepository;
   private final MeetingAccessUtil meetingAccessUtil;
   private final MeetingTimeUtil meetingTimeUtil;
   private final MeetingSessionWriter meetingSessionWriter;
@@ -42,12 +44,13 @@ public class ClientMeetingJoinServiceImpl implements ClientMeetingJoinService {
   private final LiveKitService liveKitService;
 
   ClientMeetingJoinServiceImpl(MeetingRepository meetingRepository,
-      MeetingSessionRepository meetingSessionRepository, MeetingAccessUtil meetingAccessUtil,
-      MeetingTimeUtil meetingTimeUtil, MeetingSessionWriter meetingSessionWriter,
-      MeetingSessionLifecycleService meetingSessionLifecycleService, MeetingRoomStateService meetingRoomStateService,
-      LiveKitService liveKitService) {
+      MeetingSessionRepository meetingSessionRepository, MeetingBreakoutRoomRepository breakoutRoomRepository,
+      MeetingAccessUtil meetingAccessUtil, MeetingTimeUtil meetingTimeUtil,
+      MeetingSessionWriter meetingSessionWriter, MeetingSessionLifecycleService meetingSessionLifecycleService,
+      MeetingRoomStateService meetingRoomStateService, LiveKitService liveKitService) {
     this.meetingRepository = meetingRepository;
     this.meetingSessionRepository = meetingSessionRepository;
+    this.breakoutRoomRepository = breakoutRoomRepository;
     this.meetingAccessUtil = meetingAccessUtil;
     this.meetingTimeUtil = meetingTimeUtil;
     this.meetingSessionWriter = meetingSessionWriter;
@@ -107,13 +110,15 @@ public class ClientMeetingJoinServiceImpl implements ClientMeetingJoinService {
   }
 
   /**
-   * The running session, or null. A session whose room is gone (its webhook was late or lost) is ended here.
+   * The running session, or null. A session whose room is gone (its webhook was late or lost) is ended here, unless
+   * everybody is in a breakout room.
    */
   private MeetingSessionEntity findLiveSession(MeetingEntity meeting) {
     MeetingSessionEntity session = this.meetingSessionRepository
         .findFirstByMeetingIdAndEndedAtIsNull(meeting.getId()).orElse(null);
     if (session == null || this.liveKitService.roomExists(session.getLivekitRoom())
-        || session.getStartedAt().isAfter(this.meetingTimeUtil.now().minusSeconds(NEW_SESSION_SECONDS))) {
+        || session.getStartedAt().isAfter(this.meetingTimeUtil.now().minusSeconds(NEW_SESSION_SECONDS))
+        || this.breakoutRoomRepository.existsBySessionIdAndClosedAtIsNull(session.getId())) {
       return session;
     }
     this.meetingSessionLifecycleService.endSession(session, this.meetingTimeUtil.now());

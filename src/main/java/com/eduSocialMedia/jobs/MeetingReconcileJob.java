@@ -10,6 +10,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.eduSocialMedia.exceptions.LiveKitException;
+import com.eduSocialMedia.repositories.MeetingBreakoutRoomRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.services.LiveKitService;
@@ -32,16 +33,19 @@ public class MeetingReconcileJob {
   private static final int MIN_SESSION_AGE_MINUTES = 2;
 
   private final MeetingSessionRepository meetingSessionRepository;
+  private final MeetingBreakoutRoomRepository breakoutRoomRepository;
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
   private final MeetingRecordingService meetingRecordingService;
   private final LiveKitService liveKitService;
   private final MeetingTimeUtil meetingTimeUtil;
 
   MeetingReconcileJob(MeetingSessionRepository meetingSessionRepository,
+      MeetingBreakoutRoomRepository breakoutRoomRepository,
       MeetingSessionLifecycleService meetingSessionLifecycleService,
       MeetingRecordingService meetingRecordingService, LiveKitService liveKitService,
       MeetingTimeUtil meetingTimeUtil) {
     this.meetingSessionRepository = meetingSessionRepository;
+    this.breakoutRoomRepository = breakoutRoomRepository;
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
     this.meetingRecordingService = meetingRecordingService;
     this.liveKitService = liveKitService;
@@ -70,7 +74,9 @@ public class MeetingReconcileJob {
 
     Set<String> rooms = this.liveKitService.listRooms().stream().map(Room::getName).collect(Collectors.toSet());
     for (MeetingSessionEntity session : sessions) {
-      if (!rooms.contains(session.getLivekitRoom())) {
+      // The main room may be gone while everybody is in a breakout room
+      if (!rooms.contains(session.getLivekitRoom())
+          && !this.breakoutRoomRepository.existsBySessionIdAndClosedAtIsNull(session.getId())) {
         log.info("Ending meeting session {}: its room {} is gone", session.getId(), session.getLivekitRoom());
         this.meetingSessionLifecycleService.endSession(session, now);
       }

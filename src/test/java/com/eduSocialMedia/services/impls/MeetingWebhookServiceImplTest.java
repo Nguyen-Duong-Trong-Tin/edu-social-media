@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import com.eduSocialMedia.events.MeetingParticipantJoinedEvent;
 import com.eduSocialMedia.events.MeetingSessionEndedEvent;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
+import com.eduSocialMedia.repositories.MeetingBreakoutRoomRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.MeetingAttendanceEntity;
@@ -50,6 +52,7 @@ class MeetingWebhookServiceImplTest {
   private final MeetingSessionRepository sessionRepository = mock(MeetingSessionRepository.class);
   private final MeetingAttendanceRepository attendanceRepository = mock(MeetingAttendanceRepository.class);
   private final MeetingRecordingService recordingService = mock(MeetingRecordingService.class);
+  private final MeetingBreakoutRoomRepository breakoutRoomRepository = mock(MeetingBreakoutRoomRepository.class);
   private final UserRepository userRepository = mock(UserRepository.class);
   private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
   private final MeetingSessionEntity session = MeetingSessionEntity.builder().id(44L).livekitRoom(ROOM)
@@ -61,7 +64,8 @@ class MeetingWebhookServiceImplTest {
   @BeforeEach
   void setUp() {
     MeetingTimeUtil timeUtil = new MeetingTimeUtil("Asia/Ho_Chi_Minh");
-    this.webhookService = new MeetingWebhookServiceImpl(sessionRepository, attendanceRepository, userRepository,
+    this.webhookService = new MeetingWebhookServiceImpl(sessionRepository, attendanceRepository, breakoutRoomRepository,
+        userRepository,
         new MeetingSessionLifecycleServiceImpl(sessionRepository, attendanceRepository, mock(LiveKitService.class),
             timeUtil, eventPublisher, mock(PlatformTransactionManager.class)),
         recordingService,
@@ -105,6 +109,17 @@ class MeetingWebhookServiceImplTest {
     verify(eventPublisher, times(1)).publishEvent(new MeetingParticipantJoinedEvent(44L, 12L, 7L));
     verify(eventPublisher, times(1)).publishEvent(new MeetingParticipantJoinedEvent(44L, 12L, 8L));
     verify(eventPublisher, times(1)).publishEvent(new MeetingSessionEndedEvent(44L, 12L));
+  }
+
+  @Test
+  void anEmptyMainRoomDoesNotEndASessionWithOpenBreakoutRooms() {
+    when(breakoutRoomRepository.existsBySessionIdAndClosedAtIsNull(44L)).thenReturn(true);
+    webhookService.handle(event("room_finished", null, null, 0, T0 + 200));
+    assertThat(session.getEndedAt()).isNull();
+
+    when(breakoutRoomRepository.existsBySessionIdAndClosedAtIsNull(44L)).thenReturn(false);
+    webhookService.handle(event("room_finished", null, null, 0, T0 + 300));
+    assertThat(session.getEndedAt()).isEqualTo(START.plusSeconds(300));
   }
 
   @Test

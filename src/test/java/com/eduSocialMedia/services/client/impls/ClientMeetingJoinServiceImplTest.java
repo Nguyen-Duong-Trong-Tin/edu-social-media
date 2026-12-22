@@ -25,6 +25,7 @@ import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingJoinResponseDto;
 import com.eduSocialMedia.enums.MeetingJoinModeEnum;
 import com.eduSocialMedia.enums.MeetingRoleEnum;
+import com.eduSocialMedia.repositories.MeetingBreakoutRoomRepository;
 import com.eduSocialMedia.repositories.MeetingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
@@ -49,6 +50,8 @@ class ClientMeetingJoinServiceImplTest {
   private MeetingRepository meetingRepository;
   @Mock
   private MeetingSessionRepository meetingSessionRepository;
+  @Mock
+  private MeetingBreakoutRoomRepository breakoutRoomRepository;
   @Mock
   private MeetingAccessUtil meetingAccessUtil;
   @Mock

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.eduSocialMedia.exceptions.LiveKitException;
+import com.eduSocialMedia.repositories.MeetingBreakoutRoomRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.services.LiveKitService;
@@ -30,8 +31,9 @@ class MeetingReconcileJobTest {
   private final LiveKitService liveKitService = mock(LiveKitService.class);
   private final MeetingTimeUtil timeUtil = mock(MeetingTimeUtil.class);
   private final MeetingRecordingService recordingService = mock(MeetingRecordingService.class);
-  private final MeetingReconcileJob job = new MeetingReconcileJob(sessionRepository, lifecycleService,
-      recordingService, liveKitService, timeUtil);
+  private final MeetingBreakoutRoomRepository breakoutRoomRepository = mock(MeetingBreakoutRoomRepository.class);
+  private final MeetingReconcileJob job = new MeetingReconcileJob(sessionRepository, breakoutRoomRepository,
+      lifecycleService, recordingService, liveKitService, timeUtil);
 
   private final MeetingSessionEntity alive = session("alive", 10);
   private final MeetingSessionEntity gone = session("gone", 10);
@@ -54,6 +56,18 @@ class MeetingReconcileJobTest {
     verify(lifecycleService, never()).endSession(young, NOW);
     verify(lifecycleService).closeLeftoverAttendances();
     verify(recordingService).refreshUnfinished();
+  }
+
+  @Test
+  void keepsSessionsWhoseBreakoutRoomsAreOpen() {
+    gone.setId(5L);
+    when(liveKitService.listRooms()).thenReturn(List.of());
+    when(breakoutRoomRepository.existsBySessionIdAndClosedAtIsNull(5L)).thenReturn(true);
+
+    job.run();
+
+    verify(lifecycleService, never()).endSession(gone, NOW);
+    verify(lifecycleService).endSession(alive, NOW);
   }
 
   @Test

@@ -31,6 +31,7 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
 
   private static final String ROLE = "role";
   private static final String HAND_RAISED_AT = "handRaisedAt";
+  private static final String BREAKOUT_ID = "breakoutId";
 
   private final MeetingSessionRepository meetingSessionRepository;
   private final MeetingRecordingRepository meetingRecordingRepository;
@@ -50,6 +51,26 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
 
   @Override
   public String buildRoomMetadata(MeetingEntity meeting, MeetingSessionEntity session) {
+    MeetingRecordingEntity running = this.meetingRecordingRepository.findRunning(session.getId()).orElse(null);
+    Map<String, Object> metadata = describe(meeting, session, running);
+    metadata.put("captions", Map.of("active", session.getCaptionsActive()));
+    metadata.put("transcript", Map.of("active", session.isTranscriptActive()));
+    metadata.put("notes", Map.of("active", this.meetingNotesRepository.existsBySessionId(session.getId())));
+    return toJson(metadata);
+  }
+
+  @Override
+  public String buildBreakoutMetadata(MeetingEntity meeting, MeetingSessionEntity session, Long breakoutId) {
+    Map<String, Object> metadata = describe(meeting, session, null);
+    metadata.put("captions", Map.of("active", false));
+    metadata.put("transcript", Map.of("active", false));
+    metadata.put("notes", Map.of("active", false));
+    metadata.put(BREAKOUT_ID, breakoutId);
+    return toJson(metadata);
+  }
+
+  private static Map<String, Object> describe(MeetingEntity meeting, MeetingSessionEntity session,
+      MeetingRecordingEntity recordingOrNull) {
     Map<String, Object> settings = new LinkedHashMap<>();
     settings.put("accessType", meeting.getAccessType());
     settings.put("allowScreenShare", meeting.getAllowScreenShare());
@@ -59,11 +80,10 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     settings.put("allowCamera", meeting.getAllowCamera());
     settings.put("muteOnEntry", meeting.getMuteOnEntry());
 
-    MeetingRecordingEntity running = this.meetingRecordingRepository.findRunning(session.getId()).orElse(null);
-    UserEntity startedBy = running == null ? null : running.getStartedBy();
+    UserEntity startedBy = recordingOrNull == null ? null : recordingOrNull.getStartedBy();
     Map<String, Object> recording = new LinkedHashMap<>();
-    recording.put("active", running != null);
-    recording.put("recordingId", running == null ? null : running.getId());
+    recording.put("active", recordingOrNull != null);
+    recording.put("recordingId", recordingOrNull == null ? null : recordingOrNull.getId());
     recording.put("startedByName", startedBy == null ? null : startedBy.getFullName());
 
     Map<String, Object> metadata = new LinkedHashMap<>();
@@ -73,10 +93,7 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     metadata.put("title", meeting.getTitle());
     metadata.put("settings", settings);
     metadata.put("recording", recording);
-    metadata.put("captions", Map.of("active", session.getCaptionsActive()));
-    metadata.put("transcript", Map.of("active", session.isTranscriptActive()));
-    metadata.put("notes", Map.of("active", this.meetingNotesRepository.existsBySessionId(session.getId())));
-    return toJson(metadata);
+    return metadata;
   }
 
   @Override
@@ -88,6 +105,17 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
 
   @Override
   public String buildParticipantMetadata(UserEntity user, MeetingRoleEnum role, Long handRaisedAt) {
+    return toJson(describe(user, role, handRaisedAt));
+  }
+
+  @Override
+  public String buildBreakoutParticipantMetadata(UserEntity user, MeetingRoleEnum role, Long breakoutId) {
+    Map<String, Object> metadata = describe(user, role, null);
+    metadata.put(BREAKOUT_ID, breakoutId);
+    return toJson(metadata);
+  }
+
+  private static Map<String, Object> describe(UserEntity user, MeetingRoleEnum role, Long handRaisedAt) {
     Map<String, Object> metadata = new LinkedHashMap<>();
     metadata.put("userId", user.getId());
     metadata.put("fullName", user.getFullName());
@@ -95,7 +123,7 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     metadata.put(ROLE, role);
     metadata.put(HAND_RAISED_AT, handRaisedAt);
     metadata.put("guest", false);
-    return toJson(metadata);
+    return metadata;
   }
 
   @Override

@@ -18,6 +18,9 @@ public final class RealtimeEventType {
   public static final String RING_DECLINED = "RING_DECLINED";
   public static final String RECORDING_READY = "RECORDING_READY";
   public static final String NOTES_READY = "NOTES_READY";
+  public static final String BREAKOUT_ASSIGNED = "BREAKOUT_ASSIGNED";
+  public static final String BREAKOUT_CLOSED = "BREAKOUT_CLOSED";
+  public static final String BREAKOUT_HELP_REQUESTED = "BREAKOUT_HELP_REQUESTED";
 
   private RealtimeEventType() {
   }

@@ -26,6 +26,13 @@ public interface MeetingRoomStateService {
   String buildParticipantMetadata(UserEntity user, MeetingRoleEnum role, Long handRaisedAt);
 
   /**
+   * Like buildRoomMetadata, for a breakout room: nothing is recorded or written down there.
+   */
+  String buildBreakoutMetadata(MeetingEntity meeting, MeetingSessionEntity session, Long breakoutId);
+
+  String buildBreakoutParticipantMetadata(UserEntity user, MeetingRoleEnum role, Long breakoutId);
+
+  /**
    * An empty map when the JSON is missing or invalid.
    */
   Map<String, Object> parseParticipantMetadata(String json);
