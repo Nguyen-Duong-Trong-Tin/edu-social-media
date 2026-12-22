@@ -46,6 +46,7 @@ public class MeetingAdmissionEntity extends BaseEntity {
   @Column(name = "requested_at")
   private LocalDateTime requestedAt;
 
+  // Kept while a refused user asks again: tells that request from a first one
   @Column(name = "resolved_at")
   private LocalDateTime resolvedAt;
 

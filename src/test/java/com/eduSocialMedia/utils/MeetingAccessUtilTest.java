@@ -5,6 +5,7 @@ import static com.eduSocialMedia.enums.MeetingAccessTypeEnum.TRUSTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -200,5 +201,23 @@ class MeetingAccessUtilTest {
 
   private static UserEntity user(Long id) {
     return UserEntity.builder().id(id).build();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      // caller, access type, refused or removed before, expected
+      "MEMBER,   TRUSTED,    true,  ASK",
+      "STRANGER, OPEN,       true,  ASK",
+      "MEMBER,   RESTRICTED, true,  DENIED",
+      "INVITEE,  TRUSTED,    false, DIRECT",
+  })
+  void askingAgainAfterARefusalNeverOpensTheDoor(Caller caller, MeetingAccessTypeEnum accessType, boolean refused,
+      MeetingJoinModeEnum expected) {
+    lenient().when(meetingAdmissionRepository.findBySessionIdAndUserId(SESSION_ID, caller.id()))
+        .thenReturn(Optional.of(MeetingAdmissionEntity.builder().status(MeetingAdmissionStatusEnum.PENDING)
+            .requestCount(1).resolvedAt(refused ? LocalDateTime.of(2026, 12, 20, 19, 0) : null).build()));
+
+    assertThat(meetingAccessUtil.resolveJoinMode(meeting(accessType, true, false), caller.id(), session()))
+        .isEqualTo(expected);
   }
 }

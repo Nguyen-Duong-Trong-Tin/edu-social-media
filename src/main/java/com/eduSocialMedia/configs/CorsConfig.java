@@ -24,7 +24,7 @@ public class CorsConfig implements WebMvcConfigurer {
         .allowCredentials(true);
   }
 
-  private static String[] parseOrigins(String origins) {
+  static String[] parseOrigins(String origins) {
     return Arrays.stream(origins.split(","))
         .map(String::trim)
         .filter(origin -> !origin.isEmpty())

@@ -73,6 +73,11 @@ public class MeetingAccessUtil {
       if (status == MeetingAdmissionStatusEnum.ADMITTED) {
         return MeetingJoinModeEnum.DIRECT;
       }
+      // Without this, a removed group member or invitee could walk back in just by asking
+      if (status == MeetingAdmissionStatusEnum.PENDING && admission.getResolvedAt() != null) {
+        return meeting.getAccessType() == MeetingAccessTypeEnum.RESTRICTED ? MeetingJoinModeEnum.DENIED
+            : MeetingJoinModeEnum.ASK;
+      }
       if (status == MeetingAdmissionStatusEnum.REMOVED || status == MeetingAdmissionStatusEnum.DENIED) {
         boolean canAskAgain = meeting.getAccessType() != MeetingAccessTypeEnum.RESTRICTED
             && admission.getRequestCount() < MAX_JOIN_REQUESTS;
