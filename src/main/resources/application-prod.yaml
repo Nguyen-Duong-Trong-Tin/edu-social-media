@@ -1,0 +1,87 @@
+# Production: start with SPRING_PROFILES_ACTIVE=prod. Same keys as application-dev.yaml, but nothing falls back to
+# a dev value: a missing variable stops the startup. See docs/meet/RUNBOOK.md
+server:
+  # Behind Nginx (docker/meet/production/nginx/api.conf). Nginx must overwrite X-Forwarded-For, and the port must not
+  # be reachable from outside: the first address of that header is taken as the client IP by the rate limits
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    show-sql: false
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          # Milliseconds. The defaults wait forever
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+jwt:
+  issuer: ${JWT_ISSUER}
+  signing_key_ac: ${JWT_SIGNING_KEY_AC}
+  signing_key_rf: ${JWT_SIGNING_KEY_RF}
+  expiration_ms_ac: ${JWT_EXPIRATION_MS_AC}
+  expiration_ms_rf: ${JWT_EXPIRATION_MS_RF}
+
+cloudinary:
+  cloud_name: ${CLOUDINARY_CLOUD_NAME}
+  api_key: ${CLOUDINARY_API_KEY}
+  api_secret: ${CLOUDINARY_API_SECRET}
+
+gemini:
+  api_key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-2.5-flash}
+
+edu_social_media:
+  mail:
+    from: ${MAIL_FROM:${MAIL_USERNAME}}
+
+google:
+  oauth:
+    client_id: ${GOOGLE_OAUTH_CLIENT_ID}
+    client_secret: ${GOOGLE_OAUTH_CLIENT_SECRET}
+    redirect_uri: ${GOOGLE_OAUTH_REDIRECT_URI}
+    frontend_redirect: ${GOOGLE_OAUTH_FRONTEND_REDIRECT}
+
+livekit:
+  url: ${LIVEKIT_URL}          # wss://..., URL browsers connect to
+  api_url: ${LIVEKIT_API_URL}  # https://..., URL the backend calls the server API on
+  api_key: ${LIVEKIT_API_KEY}
+  api_secret: ${LIVEKIT_API_SECRET}
+
+meeting:
+  frontend_base_url: ${MEETING_FRONTEND_BASE_URL}
+  timezone: ${MEETING_TIMEZONE:Asia/Ho_Chi_Minh}
+  max_participants: ${MEETING_MAX_PARTICIPANTS:100}
+  empty_timeout_seconds: ${MEETING_EMPTY_TIMEOUT_SECONDS:300}
+  departure_timeout_seconds: ${MEETING_DEPARTURE_TIMEOUT_SECONDS:120}
+  recording_retention_days: ${RECORDING_RETENTION_DAYS:90}  # 0 keeps recordings forever
+
+# S3 or a compatible server such as Cloudflare R2, private bucket. An empty endpoint means AWS itself
+storage:
+  s3:
+    endpoint: ${S3_ENDPOINT:}                       # used by the backend and by browsers
+    egress_endpoint: ${S3_EGRESS_ENDPOINT:${S3_ENDPOINT:}}  # used by the LiveKit egress
+    region: ${S3_REGION}
+    bucket: ${S3_BUCKET}
+    access_key: ${S3_ACCESS_KEY}
+    secret_key: ${S3_SECRET_KEY}
+    force_path_style: ${S3_FORCE_PATH_STYLE:false}
+    auto_create_bucket: ${S3_AUTO_CREATE_BUCKET:false}
+
+cors:
+  allowed_origins: ${CORS_ALLOWED_ORIGINS}

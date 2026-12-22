@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "ID": "delete-old-recordings",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "recordings/" },
+      "Expiration": { "Days": 97 },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 2 }
+    }
+  ]
+}

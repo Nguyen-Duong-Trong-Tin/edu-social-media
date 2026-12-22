@@ -127,7 +127,7 @@ public class ClientMeetingGuestServiceImpl implements ClientMeetingGuestService 
         .displayName(name)
         .status(MeetingAdmissionStatusEnum.PENDING)
         .build());
-    sendToHosts(meeting, null, RealtimeEventType.JOIN_REQUEST_CREATED,
+    sendToHosts(meeting, RealtimeEventType.JOIN_REQUEST_CREATED,
         new MeetingEventData.JoinRequestCreated(null, name, null, now, true, request.getId()));
     return ResponseDto.created(GuestAdmissionResponseDto.builder()
         .guestKey(request.getGuestKey())
@@ -177,7 +177,7 @@ public class ClientMeetingGuestServiceImpl implements ClientMeetingGuestService 
       return ResponseDto.notFound("Guest request not found");
     }
     if (this.guestRequestRepository.deleteByIdAndStatus(request.getId(), MeetingAdmissionStatusEnum.PENDING) > 0) {
-      sendToHosts(request.getSession().getMeeting(), null, RealtimeEventType.JOIN_REQUEST_CANCELED,
+      sendToHosts(request.getSession().getMeeting(), RealtimeEventType.JOIN_REQUEST_CANCELED,
           new MeetingEventData.JoinRequestCanceled(null, request.getId()));
     }
     return ResponseDto.success(null);
@@ -210,7 +210,7 @@ public class ClientMeetingGuestServiceImpl implements ClientMeetingGuestService 
         return ResponseDto.notFound("Guest request not found");
       }
       request.setStatus(decision);
-      sendToHosts(access.meeting(), me, RealtimeEventType.JOIN_REQUEST_RESOLVED,
+      sendToHosts(access.meeting(), RealtimeEventType.JOIN_REQUEST_RESOLVED,
           new MeetingEventData.JoinRequestResolved(null, id, decision, me.getFullName()));
       return ResponseDto.success(toDto(request));
     });
@@ -268,11 +268,8 @@ public class ClientMeetingGuestServiceImpl implements ClientMeetingGuestService 
     return this.guestRequestRepository.findByIdAndSessionId(id, access.session().getId()).orElse(null);
   }
 
-  private void sendToHosts(MeetingEntity meeting, UserEntity exceptOrNull, String type, Object data) {
-    List<Long> hostIds = this.meetingAccessUtil.findHostUserIds(meeting).stream()
-        .filter(hostId -> exceptOrNull == null || !hostId.equals(exceptOrNull.getId()))
-        .toList();
-    this.realtimeService.sendToUsers(hostIds,
+  private void sendToHosts(MeetingEntity meeting, String type, Object data) {
+    this.realtimeService.sendToUsers(this.meetingAccessUtil.findHostUserIds(meeting),
         RealtimeEventDto.of(type, meeting.getCode(), data, this.meetingTimeUtil.now()));
   }
 

@@ -150,7 +150,7 @@ class ClientMeetingJoinRequestServiceImplTest {
     assertThat(admission.getResolvedAt()).isEqualTo(NOW);
     assertThat(admission.getResolvedBy()).isSameAs(host);
     verify(realtimeService).sendToUser(eq(9L), type("JOIN_REQUEST_APPROVED"));
-    verify(realtimeService).sendToUsers(eq(List.of(2L)), type("JOIN_REQUEST_RESOLVED"));
+    verify(realtimeService).sendToUsers(eq(List.of(1L, 2L)), type("JOIN_REQUEST_RESOLVED"));
 
     // A second host is too late
     assertThat(service.deny(CODE, 9L, host).getStatusCode().value()).isEqualTo(404);

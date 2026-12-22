@@ -1,0 +1,45 @@
+# Máy LiveKit cho PRODUCTION: LiveKit, Redis, Nginx (TLS). Egress chạy ở máy khác: docker-compose.egress.yml.
+# Chạy trên Linux (network_mode: host). Hướng dẫn: docs/meet/RUNBOOK.md.
+name: edumeet
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Mở thêm ở IP mạng nội bộ để máy egress nối vào
+    command: ["sh", "-c", "exec redis-server --bind 127.0.0.1 $$PRIVATE_IP --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      PRIVATE_IP: "${PRIVATE_IP:?chưa đặt trong .env}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?chưa đặt trong .env}"
+      REDISCLI_AUTH: "${REDIS_PASSWORD}"
+    network_mode: host
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?chưa đặt trong .env}: ${LIVEKIT_API_SECRET:?chưa đặt trong .env}"
+      LIVEKIT_WEBHOOK_API_KEY: "${LIVEKIT_API_KEY}"
+      LIVEKIT_REDIS_PASSWORD: "${REDIS_PASSWORD}"
+    network_mode: host # hàng chục nghìn cổng UDP, không map qua Docker
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - livekit

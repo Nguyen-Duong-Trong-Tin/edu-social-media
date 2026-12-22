@@ -218,9 +218,8 @@ public class ClientMeetingJoinRequestServiceImpl implements ClientMeetingJoinReq
     LocalDateTime now = this.meetingTimeUtil.now();
     String userEventType = decision == MeetingAdmissionStatusEnum.ADMITTED ? RealtimeEventType.JOIN_REQUEST_APPROVED
         : RealtimeEventType.JOIN_REQUEST_DENIED;
-    List<Long> otherHostIds = this.meetingAccessUtil.findHostUserIds(meeting).stream()
-        .filter(hostId -> !hostId.equals(me.getId()))
-        .toList();
+    // Including me: my other tabs and devices show the request too
+    List<Long> hostIds = this.meetingAccessUtil.findHostUserIds(meeting);
 
     for (MeetingAdmissionEntity admission : admissions) {
       admission.setStatus(decision);
@@ -229,7 +228,7 @@ public class ClientMeetingJoinRequestServiceImpl implements ClientMeetingJoinReq
 
       Long userId = admission.getUser().getId();
       this.realtimeService.sendToUser(userId, event(userEventType, meeting, Map.of()));
-      this.realtimeService.sendToUsers(otherHostIds, event(RealtimeEventType.JOIN_REQUEST_RESOLVED, meeting,
+      this.realtimeService.sendToUsers(hostIds, event(RealtimeEventType.JOIN_REQUEST_RESOLVED, meeting,
           new MeetingEventData.JoinRequestResolved(userId, null, decision, me.getFullName())));
     }
   }
