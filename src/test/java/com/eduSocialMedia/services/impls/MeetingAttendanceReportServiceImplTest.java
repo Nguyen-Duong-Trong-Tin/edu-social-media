@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.eduSocialMedia.dtos.meetings.MeetingAttendanceResponseDto;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository;
+import com.eduSocialMedia.repositories.MeetingTranscriptSegmentRepository;
 import com.eduSocialMedia.repositories.entities.MeetingAttendanceEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
@@ -24,7 +25,8 @@ class MeetingAttendanceReportServiceImplTest {
   private final MeetingAttendanceRepository attendanceRepository = mock(MeetingAttendanceRepository.class);
   private final MeetingTimeUtil timeUtil = mock(MeetingTimeUtil.class);
   private final MeetingAttendanceReportServiceImpl reportService = new MeetingAttendanceReportServiceImpl(
-      attendanceRepository, mock(MeetingRecordingRepository.class), timeUtil);
+      attendanceRepository, mock(MeetingRecordingRepository.class), mock(MeetingTranscriptSegmentRepository.class),
+      timeUtil);
 
   @Test
   void groupsByUserAndCountsOpenAttendancesUntilNow() {

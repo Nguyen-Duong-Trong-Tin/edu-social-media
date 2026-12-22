@@ -25,4 +25,5 @@ public class MeetingSessionResponseDto {
   private String startedByName;
   private Integer participantCount;
   private Integer recordingCount;
+  private Boolean hasTranscript;
 }

@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -39,4 +40,20 @@ public class MeetingSessionEntity extends BaseEntity {
   // Null while the session is running
   @Column(name = "ended_at")
   private LocalDateTime endedAt;
+
+  @Column(name = "captions_active", nullable = false)
+  @Builder.Default
+  private Boolean captionsActive = false;
+
+  // The latest start, null when nobody ever turned the transcript on
+  @Column(name = "transcript_started_at")
+  private LocalDateTime transcriptStartedAt;
+
+  // Null while the transcript is on
+  @Column(name = "transcript_stopped_at")
+  private LocalDateTime transcriptStoppedAt;
+
+  public boolean isTranscriptActive() {
+    return this.transcriptStartedAt != null && this.transcriptStoppedAt == null;
+  }
 }

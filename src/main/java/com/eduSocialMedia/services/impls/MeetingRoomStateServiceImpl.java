@@ -70,8 +70,8 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     metadata.put("title", meeting.getTitle());
     metadata.put("settings", settings);
     metadata.put("recording", recording);
-    metadata.put("captions", Map.of("active", false));
-    metadata.put("transcript", Map.of("active", false));
+    metadata.put("captions", Map.of("active", session.getCaptionsActive()));
+    metadata.put("transcript", Map.of("active", session.isTranscriptActive()));
     metadata.put("notes", Map.of("active", false));
     return toJson(metadata);
   }

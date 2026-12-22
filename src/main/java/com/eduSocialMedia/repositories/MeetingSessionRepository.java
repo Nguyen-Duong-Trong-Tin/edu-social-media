@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 
@@ -40,6 +41,36 @@ public interface MeetingSessionRepository extends JpaRepository<MeetingSessionEn
   @Query("update MeetingSessionEntity s set s.endedAt = :endedAt, s.updatedAt = current_timestamp"
       + " where s.id = :id and s.endedAt is null")
   int markEnded(@Param("id") Long id, @Param("endedAt") LocalDateTime endedAt);
+
+  /**
+   * The running session, or the last one when the meeting is not live.
+   */
+  Optional<MeetingSessionEntity> findFirstByMeetingIdOrderByStartedAtDescIdDesc(Long meetingId);
+
+  @Modifying
+  @Transactional
+  @Query("update MeetingSessionEntity s set s.captionsActive = :active, s.updatedAt = current_timestamp"
+      + " where s.id = :id and s.endedAt is null")
+  int setCaptionsActive(@Param("id") Long id, @Param("active") boolean active);
+
+  /**
+   * Returns 0 when the transcript is already on.
+   */
+  @Modifying
+  @Transactional
+  @Query("update MeetingSessionEntity s set s.transcriptStartedAt = :now, s.transcriptStoppedAt = null,"
+      + " s.updatedAt = current_timestamp where s.id = :id and s.endedAt is null"
+      + " and (s.transcriptStartedAt is null or s.transcriptStoppedAt is not null)")
+  int startTranscript(@Param("id") Long id, @Param("now") LocalDateTime now);
+
+  /**
+   * Returns 0 when the transcript is not on.
+   */
+  @Modifying
+  @Transactional
+  @Query("update MeetingSessionEntity s set s.transcriptStoppedAt = :now, s.updatedAt = current_timestamp"
+      + " where s.id = :id and s.transcriptStartedAt is not null and s.transcriptStoppedAt is null")
+  int stopTranscript(@Param("id") Long id, @Param("now") LocalDateTime now);
 
   long countByEndedAtIsNull();
 

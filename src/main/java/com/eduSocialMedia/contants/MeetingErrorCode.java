@@ -15,6 +15,7 @@ public final class MeetingErrorCode {
   public static final String ALREADY_RECORDING = "ALREADY_RECORDING";
   public static final String NOT_RECORDING = "NOT_RECORDING";
   public static final String RECORDING_NOT_READY = "RECORDING_NOT_READY";
+  public static final String TRANSCRIPT_NOT_ACTIVE = "TRANSCRIPT_NOT_ACTIVE";
   public static final String NOT_HOST = "NOT_HOST";
   public static final String NOT_GROUP_MANAGER = "NOT_GROUP_MANAGER";
 
