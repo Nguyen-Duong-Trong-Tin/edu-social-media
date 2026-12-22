@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class RealtimeServiceImpl implements RealtimeService {
   // Clients subscribe to /user/queue/meetings
-  private static final String DESTINATION = "/queue/meetings";
+  private static final String MEETINGS = "/queue/meetings";
 
   private final SimpMessagingTemplate messagingTemplate;
 
@@ -32,14 +32,24 @@ public class RealtimeServiceImpl implements RealtimeService {
 
   @Override
   public void sendToUsers(Collection<Long> userIds, RealtimeEventDto event) {
-    TransactionUtil.runAfterCommit(() -> userIds.forEach(userId -> send(userId, event)));
+    sendToUsers(userIds, MEETINGS, event);
   }
 
-  private void send(Long userId, RealtimeEventDto event) {
+  @Override
+  public void sendToUser(Long userId, String destination, Object event) {
+    sendToUsers(List.of(userId), destination, event);
+  }
+
+  @Override
+  public void sendToUsers(Collection<Long> userIds, String destination, Object event) {
+    TransactionUtil.runAfterCommit(() -> userIds.forEach(userId -> send(userId, destination, event)));
+  }
+
+  private void send(Long userId, String destination, Object event) {
     try {
-      this.messagingTemplate.convertAndSendToUser(userId.toString(), DESTINATION, event);
+      this.messagingTemplate.convertAndSendToUser(userId.toString(), destination, event);
     } catch (MessagingException ex) {
-      log.warn("Could not send {} to user {}", event.getType(), userId, ex);
+      log.warn("Could not send an event to {} of user {}", destination, userId, ex);
     }
   }
 }

@@ -7,11 +7,14 @@ import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.eduSocialMedia.repositories.customs.UserRepositoryCustom;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+
+import jakarta.persistence.LockModeType;
 
 public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpecificationExecutor<UserEntity>, UserRepositoryCustom {
   Optional<UserEntity> findByEmail(String email);
@@ -27,6 +30,19 @@ public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpec
   Optional<UserEntity> findBySlug(String slug);
 
   Optional<UserEntity> findByIdAndIsDeletedFalse(Long id);
+
+  Optional<UserEntity> findByIdAndIsDeletedFalseAndIsActiveTrue(Long id);
+
+  @Query("select u.id from UserEntity u where u.id in :ids and u.isActive = true and u.isDeleted = false")
+  List<Long> findActiveIds(@Param("ids") Collection<Long> ids);
+
+  /**
+   * Locks the users until the end of the transaction, always in the same order so that two callers cannot block each
+   * other. Whoever changes the relationship of two users takes this lock first.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select u from UserEntity u where u.id in :ids order by u.id asc")
+  List<UserEntity> lockAllByIds(@Param("ids") Collection<Long> ids);
 
   /**
    * Active, not deleted users other than excludedId whose full name matches namePattern (case-insensitive LIKE,

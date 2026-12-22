@@ -5,41 +5,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.transaction.annotation.Transactional;
 
+import com.eduSocialMedia.SocialTestBase;
 import com.eduSocialMedia.enums.FriendRequestStatusEnum;
 import com.eduSocialMedia.enums.RelationshipStatusEnum;
-import com.eduSocialMedia.repositories.FriendRequestRepository;
 import com.eduSocialMedia.repositories.FriendshipRepository;
-import com.eduSocialMedia.repositories.UserBlockRepository;
-import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.FriendRequestEntity;
-import com.eduSocialMedia.repositories.entities.UserBlockEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 
-/**
- * Runs on the configured database, because the rules are mostly queries. Every test is rolled back.
- */
-@SpringBootTest
-@Transactional
-class FriendshipUtilTest {
-  @Autowired
-  private FriendshipUtil friendshipUtil;
-  @Autowired
-  private UserRepository userRepository;
+class FriendshipUtilTest extends SocialTestBase {
   @Autowired
   private FriendshipRepository friendshipRepository;
-  @Autowired
-  private FriendRequestRepository friendRequestRepository;
-  @Autowired
-  private UserBlockRepository userBlockRepository;
 
   private UserEntity an;
   private UserEntity binh;
@@ -57,7 +38,7 @@ class FriendshipUtilTest {
     assertThat(status(an, an)).isEqualTo(RelationshipStatusEnum.SELF);
     assertThat(status(an, binh)).isEqualTo(RelationshipStatusEnum.NONE);
 
-    FriendRequestEntity request = friendRequestRepository.saveAndFlush(request(an, binh));
+    FriendRequestEntity request = request(an, binh);
     assertThat(status(an, binh)).isEqualTo(RelationshipStatusEnum.REQUEST_SENT);
     assertThat(status(binh, an)).isEqualTo(RelationshipStatusEnum.REQUEST_RECEIVED);
 
@@ -106,8 +87,7 @@ class FriendshipUtilTest {
       friendshipUtil.createFriendship(an, friend);
       friendshipUtil.createFriendship(binh, friend);
     }
-    gone.setIsActive(false);
-    userRepository.saveAndFlush(gone);
+    deactivate(gone);
 
     assertThat(friendshipUtil.mutualFriendCount(an.getId(), binh.getId())).isEqualTo(2);
     // Chi and Dũng have An and Bình in common
@@ -119,28 +99,14 @@ class FriendshipUtilTest {
 
   @Test
   void aPairHasOnlyOnePendingRequestWhoeverSentIt() {
-    friendRequestRepository.saveAndFlush(request(an, binh));
+    request(an, binh);
 
-    assertThatThrownBy(() -> friendRequestRepository.saveAndFlush(request(binh, an)))
+    assertThatThrownBy(() -> request(binh, an))
         .isInstanceOf(DataIntegrityViolationException.class)
         .hasMessageContaining("uk_friend_requests_pending_pair");
   }
 
   private RelationshipStatusEnum status(UserEntity me, UserEntity other) {
     return friendshipUtil.statusOf(me.getId(), other.getId());
-  }
-
-  private void block(UserEntity blocker, UserEntity blocked) {
-    userBlockRepository.saveAndFlush(UserBlockEntity.builder().blocker(blocker).blocked(blocked).build());
-  }
-
-  private static FriendRequestEntity request(UserEntity sender, UserEntity receiver) {
-    return FriendRequestEntity.builder().sender(sender).receiver(receiver).build();
-  }
-
-  private UserEntity createUser(String name) {
-    String unique = UUID.randomUUID().toString();
-    return userRepository.saveAndFlush(UserEntity.builder().fullName(name).slug(unique)
-        .email(unique + "@example.com").password("x").build());
   }
 }

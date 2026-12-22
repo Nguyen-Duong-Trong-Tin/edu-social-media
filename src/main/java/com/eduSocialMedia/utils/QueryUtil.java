@@ -1,5 +1,8 @@
 package com.eduSocialMedia.utils;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
@@ -12,6 +15,18 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 public class QueryUtil {
   /** Escape character to pass to LIKE along with a pattern built with escapeLike. */
   public static final char LIKE_ESCAPE = '!';
+
+  private static final int MAX_PAGE_SIZE = 50;
+
+  /** Pattern for "contains the keyword". Matches everything when there is none. */
+  public static String containsPattern(String keyword) {
+    return ValidationUtil.isNullOrEmpty(keyword) ? "%" : "%" + escapeLike(keyword.trim()) + "%";
+  }
+
+  /** For queries with an order of their own: drops the requested sort, and limits the page size to 50. */
+  public static Pageable unsorted(Pageable pageable) {
+    return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE));
+  }
 
   // Makes %, _ and the escape character itself match literally
   public static String escapeLike(String value) {
