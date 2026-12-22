@@ -35,6 +35,12 @@ public final class PermissionCode {
   public static final String EDIT_CHATS = "PERM_EDIT_CHATS";
   public static final String DELETE_CHATS = "PERM_DELETE_CHATS";
 
+  public static final String VIEW_MEETINGS = "PERM_VIEW_MEETINGS";
+  public static final String EDIT_MEETINGS = "PERM_EDIT_MEETINGS";
+  public static final String DELETE_MEETINGS = "PERM_DELETE_MEETINGS";
+  public static final String VIEW_RECORDINGS = "PERM_VIEW_RECORDINGS";
+  public static final String DELETE_RECORDINGS = "PERM_DELETE_RECORDINGS";
+
   // User articles
   public static final String VIEW_POSTS = "PERM_VIEW_POSTS";
   public static final String CREATE_POST = "PERM_CREATE_POST";

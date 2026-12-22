@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.eduSocialMedia.enums.GroupMemberRoleEnum;
 import com.eduSocialMedia.enums.GroupMemberStatusEnum;
@@ -17,4 +19,27 @@ public interface GroupMemberRepository extends JpaRepository<GroupMemberEntity, 
 
   boolean existsByGroupIdAndUserIdAndStatusAndRoleIn(Long groupId, Long userId, GroupMemberStatusEnum status,
       Collection<GroupMemberRoleEnum> roles);
+
+  /**
+   * The user's memberships with that status in groups that are not deleted, group fetched in the same query,
+   * ordered by group name.
+   */
+  @Query("select gm from GroupMemberEntity gm join fetch gm.group g"
+      + " where gm.user.id = :userId and gm.status = :status and g.isDeleted = false"
+      + " order by g.name asc, g.id asc")
+  List<GroupMemberEntity> findAllWithGroupByUserIdAndStatus(@Param("userId") Long userId,
+      @Param("status") GroupMemberStatusEnum status);
+
+  /**
+   * Ids of the groups, not deleted, where the user has a membership with that status.
+   */
+  @Query("select gm.group.id from GroupMemberEntity gm"
+      + " where gm.user.id = :userId and gm.status = :status and gm.group.isDeleted = false")
+  List<Long> findGroupIdsByUserIdAndStatus(@Param("userId") Long userId,
+      @Param("status") GroupMemberStatusEnum status);
+
+  @Query("select gm.user.id from GroupMemberEntity gm"
+      + " where gm.group.id = :groupId and gm.status = :status and gm.role in :roles order by gm.id asc")
+  List<Long> findUserIdsByGroupIdAndStatusAndRoleIn(@Param("groupId") Long groupId,
+      @Param("status") GroupMemberStatusEnum status, @Param("roles") Collection<GroupMemberRoleEnum> roles);
 }

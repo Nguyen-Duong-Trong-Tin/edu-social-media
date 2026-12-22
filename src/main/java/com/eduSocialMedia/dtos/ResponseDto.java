@@ -69,6 +69,15 @@ public class ResponseDto<T> {
         .build());
   }
 
+  public static <T> ResponseEntity<ResponseDto<T>> conflict(List<String> errors) {
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDto.<T>builder()
+        .status(409)
+        .message("Conflict")
+        .errors(errors)
+        .data(null)
+        .build());
+  }
+
   public static <T> ResponseEntity<ResponseDto<T>> success(T data) {
     return ResponseEntity.status(HttpStatus.OK).body(ResponseDto.<T>builder()
         .status(200)
@@ -81,6 +90,15 @@ public class ResponseDto<T> {
     return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ResponseDto.<T>builder()
         .status(429)
         .message("Too Many Requests")
+        .errors(errors)
+        .data(null)
+        .build());
+  }
+
+  public static <T> ResponseEntity<ResponseDto<T>> serviceUnavailable(List<String> errors) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ResponseDto.<T>builder()
+        .status(503)
+        .message("Service Unavailable")
         .errors(errors)
         .data(null)
         .build());

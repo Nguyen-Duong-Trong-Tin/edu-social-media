@@ -1,5 +1,7 @@
 package com.eduSocialMedia.controllers.client;
 
+import java.util.List;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
@@ -22,6 +24,7 @@ import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
+import com.eduSocialMedia.dtos.groups.MyGroupResponseDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientGroupService;
@@ -69,5 +72,19 @@ public class ClientGroupController {
   @Auth(value = { AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER }, permissions = PermissionCode.VIEW_GROUPS)
   public ResponseEntity<ResponseDto<GroupResponseDto>> findById(@PathVariable Long id) {
     return this.groupService.findById(id);
+  }
+
+  @GetMapping("/slug/{slug}")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<MyGroupResponseDto>> findBySlug(@PathVariable String slug,
+      @CurrentUser UserEntity me) {
+    return this.groupService.findBySlug(slug, me);
+  }
+
+  // Groups the caller is an approved member of, e.g. to pick one when scheduling a meeting
+  @GetMapping("/my")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<List<MyGroupResponseDto>>> findMine(@CurrentUser UserEntity me) {
+    return this.groupService.findMine(me);
   }
 }

@@ -2,6 +2,8 @@
 
 Thư mục này chạy LiveKit Server, LiveKit Egress, Redis và MinIO trên máy dev bằng một lệnh.
 
+Triển khai production: xem [RUNBOOK](../../docs/meet/RUNBOOK.md).
+
 | Service | Vai trò | Cổng trên máy |
 |---|---|---|
 | `livekit` | Máy chủ họp (SFU): âm thanh, video, data channel | `7880` (HTTP/WebSocket), `7881` (TCP), `7882/udp` (media) |

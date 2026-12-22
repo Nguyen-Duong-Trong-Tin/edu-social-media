@@ -1,5 +1,5 @@
 # LiveKit Server cho môi trường DEV. Hướng dẫn chạy: README.md cùng thư mục.
-# Không dùng file này cho production (xem T60).
+# Không dùng file này cho production (dùng production/livekit.yaml).
 port: 7880
 rtc:
   tcp_port: 7881

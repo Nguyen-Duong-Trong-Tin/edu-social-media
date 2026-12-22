@@ -1,7 +1,9 @@
 package com.eduSocialMedia.services.client.impls;
 
 import java.util.List;
+import java.util.Locale;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -13,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
@@ -24,9 +27,14 @@ import com.eduSocialMedia.services.CloudinaryService;
 import com.eduSocialMedia.services.client.ClientUserService;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
+import com.eduSocialMedia.utils.QueryUtil;
 
 @Service
 public class ClientUserServiceImpl implements ClientUserService {
+  private static final int SEARCH_MIN_LENGTH = 2;
+  private static final int SEARCH_DEFAULT_LIMIT = 10;
+  private static final int SEARCH_MAX_LIMIT = 20;
+
   private final UserConverter userConverter;
   private final CloudinaryService cloudinaryService;
   private final UserRepository userRepository;
@@ -197,6 +205,21 @@ public class ClientUserServiceImpl implements ClientUserService {
 
     UserResponseDto userResponseDto = this.userConverter.toUserResponseDto(userEntity);
     return ResponseDto.success(userResponseDto);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<List<UserBriefResponseDto>>> search(String q, Integer limit, UserEntity me) {
+    String keyword = q == null ? "" : q.trim();
+    if (keyword.length() < SEARCH_MIN_LENGTH) {
+      return ResponseDto.success(List.of());
+    }
+
+    int size = limit == null ? SEARCH_DEFAULT_LIMIT : Math.clamp(limit, 1, SEARCH_MAX_LIMIT);
+    // The name matches anywhere; the email only when typed in full, so emails cannot be guessed piece by piece
+    List<UserEntity> users = this.userRepository.searchActive("%" + QueryUtil.escapeLike(keyword) + "%",
+        keyword.toLowerCase(Locale.ROOT), me.getId(), Limit.of(size));
+    return ResponseDto.success(users.stream().map(this.userConverter::toUserBriefResponseDto).toList());
   }
 
   private String generateSlug(String fullName) {
