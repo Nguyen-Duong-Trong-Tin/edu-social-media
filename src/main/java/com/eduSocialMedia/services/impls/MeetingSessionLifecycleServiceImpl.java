@@ -1,6 +1,5 @@
 package com.eduSocialMedia.services.impls;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -50,7 +49,7 @@ public class MeetingSessionLifecycleServiceImpl implements MeetingSessionLifecyc
 
       for (MeetingAttendanceEntity attendance : this.meetingAttendanceRepository
           .findAllBySessionIdAndLeftAtIsNull(session.getId())) {
-        closeAttendance(attendance, endedAt);
+        attendance.close(endedAt);
       }
       this.eventPublisher.publishEvent(new MeetingSessionEndedEvent(session.getId(), session.getMeeting().getId()));
     });
@@ -68,11 +67,12 @@ public class MeetingSessionLifecycleServiceImpl implements MeetingSessionLifecyc
     return true;
   }
 
-  private void closeAttendance(MeetingAttendanceEntity attendance, LocalDateTime endedAt) {
-    // The two times can come from different clocks: never store a negative duration
-    LocalDateTime leftAt = endedAt.isBefore(attendance.getJoinedAt()) ? attendance.getJoinedAt() : endedAt;
-    attendance.setLeftAt(leftAt);
-    attendance.setDurationSeconds((int) Duration.between(attendance.getJoinedAt(), leftAt).toSeconds());
-    this.meetingAttendanceRepository.save(attendance);
+  @Override
+  public void closeLeftoverAttendances() {
+    this.transaction.executeWithoutResult(status -> {
+      for (MeetingAttendanceEntity attendance : this.meetingAttendanceRepository.findAllOpenInEndedSessions()) {
+        attendance.close(attendance.getSession().getEndedAt());
+      }
+    });
   }
 }

@@ -1,5 +1,6 @@
 package com.eduSocialMedia.repositories.entities;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -45,4 +46,13 @@ public class MeetingAttendanceEntity extends BaseEntity {
 
   @Column(name = "duration_seconds")
   private Integer durationSeconds;
+
+  /**
+   * Records when the user left. The two times can come from different clocks, so a time before joinedAt counts
+   * as joinedAt: the duration is never negative.
+   */
+  public void close(LocalDateTime at) {
+    this.leftAt = at.isBefore(this.joinedAt) ? this.joinedAt : at;
+    this.durationSeconds = (int) Duration.between(this.joinedAt, this.leftAt).toSeconds();
+  }
 }

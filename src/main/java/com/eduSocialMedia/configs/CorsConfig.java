@@ -20,7 +20,7 @@ public class CorsConfig implements WebMvcConfigurer {
         .allowedOrigins(parseOrigins(allowedOrigins))
         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         .allowedHeaders("*")
-        .exposedHeaders("Authorization")
+        .exposedHeaders("Authorization", "Content-Disposition")
         .allowCredentials(true);
   }
 

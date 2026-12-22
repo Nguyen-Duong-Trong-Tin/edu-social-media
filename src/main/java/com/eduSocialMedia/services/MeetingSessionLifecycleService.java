@@ -17,4 +17,9 @@ public interface MeetingSessionLifecycleService {
    * It calls LiveKit, so do not call it inside a transaction.
    */
   boolean endActiveSession(MeetingEntity meeting);
+
+  /**
+   * Closes attendances left open in ended sessions, e.g. when a "joined" webhook arrived after the end.
+   */
+  void closeLeftoverAttendances();
 }
