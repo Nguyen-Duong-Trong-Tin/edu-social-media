@@ -59,6 +59,7 @@ import com.eduSocialMedia.services.LiveKitService;
 import com.eduSocialMedia.services.MeetingNotificationService;
 import com.eduSocialMedia.services.MeetingRoomControlService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
+import com.eduSocialMedia.services.impls.MeetingDeletionServiceImpl;
 import com.eduSocialMedia.services.impls.MeetingRoomStateServiceImpl;
 import com.eduSocialMedia.utils.GroupMembershipUtil;
 import com.eduSocialMedia.utils.MeetingAccessUtil;
@@ -118,7 +119,9 @@ class ClientMeetingServiceImplTest {
         userRepository, groupMembershipUtil, meetingAccessUtil, meetingCodeUtil, liveKitService,
         new MeetingRoomStateServiceImpl(meetingSessionRepository, meetingRecordingRepository, liveKitService,
             new ObjectMapper()),
-        meetingRoomControlService, meetingSessionLifecycleService, meetingNotificationService,
+        meetingRoomControlService,
+        new MeetingDeletionServiceImpl(meetingRepository, meetingSessionLifecycleService, meetingNotificationService),
+        meetingNotificationService,
         new MeetingTimeUtil(TIMEZONE), mock(PlatformTransactionManager.class));
 
     lenient().when(meetingCodeUtil.generateUniqueCode()).thenReturn(CODE);

@@ -14,6 +14,12 @@ public interface MeetingMessageRepository extends JpaRepository<MeetingMessageEn
   List<MeetingMessageEntity> findAllBySessionIdAndIsDeletedFalseOrderByCreatedAtDescIdDesc(Long sessionId,
       Limit limit);
 
+  /**
+   * Deleted messages included.
+   */
+  @EntityGraph(attributePaths = { "session", "user" })
+  List<MeetingMessageEntity> findAllBySessionIdOrderByCreatedAtAscIdAsc(Long sessionId);
+
   @EntityGraph(attributePaths = { "session", "user" })
   Optional<MeetingMessageEntity> findByIdAndMeetingIdAndIsDeletedFalse(Long id, Long meetingId);
 }

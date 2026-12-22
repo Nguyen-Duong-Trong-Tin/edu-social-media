@@ -5,8 +5,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -14,11 +18,17 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.eduSocialMedia.enums.MeetingRecordingStatusEnum;
+import com.eduSocialMedia.repositories.customs.MeetingRecordingRepositoryCustom;
 import com.eduSocialMedia.repositories.entities.MeetingRecordingEntity;
 
 import jakarta.persistence.LockModeType;
 
-public interface MeetingRecordingRepository extends JpaRepository<MeetingRecordingEntity, Long> {
+public interface MeetingRecordingRepository extends JpaRepository<MeetingRecordingEntity, Long>,
+    JpaSpecificationExecutor<MeetingRecordingEntity>, MeetingRecordingRepositoryCustom {
+  @Override
+  @EntityGraph(attributePaths = { "meeting", "session", "startedBy" })
+  Page<MeetingRecordingEntity> findAll(Specification<MeetingRecordingEntity> spec, Pageable pageable);
+
   /**
    * The recording people in the room must know about. One that a host has stopped no longer counts, although its
    * file is still being finished.
@@ -80,6 +90,16 @@ public interface MeetingRecordingRepository extends JpaRepository<MeetingRecordi
   @Query("select r.session.id as sessionId, count(r) as recordingCount from MeetingRecordingEntity r"
       + " where r.session.id in :sessionIds and r.isDeleted = false and r.status <> FAILED group by r.session.id")
   List<SessionRecordingCount> countRecordings(@Param("sessionIds") Collection<Long> sessionIds);
+
+  @Query("select count(r) as recordingCount, coalesce(sum(r.sizeBytes), 0) as totalBytes"
+      + " from MeetingRecordingEntity r where r.status = READY and r.isDeleted = false")
+  RecordingTotals sumReady();
+
+  interface RecordingTotals {
+    Long getRecordingCount();
+
+    Long getTotalBytes();
+  }
 
   interface SessionRecordingCount {
     Long getSessionId();

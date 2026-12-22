@@ -1,5 +1,6 @@
 package com.eduSocialMedia.services.impls;
 
+import java.nio.charset.StandardCharsets;
 import java.text.Collator;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -11,6 +12,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.eduSocialMedia.dtos.meetings.MeetingAttendanceResponseDto;
@@ -28,6 +33,7 @@ import com.eduSocialMedia.utils.MeetingTimeUtil;
 
 @Service
 public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceReportService {
+  private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm");
   private static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
   private final MeetingAttendanceRepository meetingAttendanceRepository;
@@ -82,6 +88,17 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
         .sorted(Comparator.comparing(MeetingAttendanceResponseDto::getFullName, vietnamese)
             .thenComparing(MeetingAttendanceResponseDto::getUserId))
         .toList();
+  }
+
+  @Override
+  public ResponseEntity<byte[]> exportAttendance(MeetingSessionEntity session) {
+    String fileName = "diem-danh-" + session.getMeeting().getCode() + "-" + FILE_TIME.format(session.getStartedAt())
+        + ".csv";
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment().filename(fileName).build().toString())
+        .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+        .body(toCsv(buildAttendance(session)));
   }
 
   @Override

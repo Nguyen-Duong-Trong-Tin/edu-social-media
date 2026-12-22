@@ -43,10 +43,10 @@ import com.eduSocialMedia.repositories.entities.MeetingParticipantEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingDeletionService;
 import com.eduSocialMedia.services.MeetingNotificationService;
 import com.eduSocialMedia.services.MeetingRoomControlService;
 import com.eduSocialMedia.services.MeetingRoomStateService;
-import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.services.client.ClientMeetingService;
 import com.eduSocialMedia.utils.GroupMembershipUtil;
 import com.eduSocialMedia.utils.LiveKitIdentityUtil;
@@ -79,7 +79,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
   private final LiveKitService liveKitService;
   private final MeetingRoomStateService meetingRoomStateService;
   private final MeetingRoomControlService meetingRoomControlService;
-  private final MeetingSessionLifecycleService meetingSessionLifecycleService;
+  private final MeetingDeletionService meetingDeletionService;
   private final MeetingNotificationService meetingNotificationService;
   private final MeetingTimeUtil meetingTimeUtil;
   private final TransactionTemplate transaction;
@@ -97,7 +97,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       UserRepository userRepository, GroupMembershipUtil groupMembershipUtil, MeetingAccessUtil meetingAccessUtil,
       MeetingCodeUtil meetingCodeUtil, LiveKitService liveKitService,
       MeetingRoomStateService meetingRoomStateService, MeetingRoomControlService meetingRoomControlService,
-      MeetingSessionLifecycleService meetingSessionLifecycleService,
+      MeetingDeletionService meetingDeletionService,
       MeetingNotificationService meetingNotificationService, MeetingTimeUtil meetingTimeUtil,
       PlatformTransactionManager transactionManager) {
     this.meetingConverter = meetingConverter;
@@ -114,7 +114,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     this.liveKitService = liveKitService;
     this.meetingRoomStateService = meetingRoomStateService;
     this.meetingRoomControlService = meetingRoomControlService;
-    this.meetingSessionLifecycleService = meetingSessionLifecycleService;
+    this.meetingDeletionService = meetingDeletionService;
     this.meetingNotificationService = meetingNotificationService;
     this.meetingTimeUtil = meetingTimeUtil;
     this.transaction = new TransactionTemplate(transactionManager);
@@ -297,12 +297,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       return ResponseDto.forbidden(List.of(MeetingErrorCode.NOT_HOST));
     }
 
-    this.meetingSessionLifecycleService.endActiveSession(meeting);
-    meeting.setIsDeleted(true);
-    meeting.setIcsSequence(meeting.getIcsSequence() + 1);
-    this.meetingRepository.save(meeting);
-    this.meetingNotificationService.sendCancellation(meeting);
-
+    this.meetingDeletionService.delete(meeting);
     return ResponseDto.success(null);
   }
 

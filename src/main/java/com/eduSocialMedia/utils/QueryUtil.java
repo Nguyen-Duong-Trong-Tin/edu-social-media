@@ -4,6 +4,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 import java.util.List;
+import java.time.LocalDate;
 import java.util.Collection;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -160,6 +161,23 @@ public class QueryUtil {
           predicates.add(cb.greaterThanOrEqualTo(root.get(fieldName), startValue));
       } else if (endValue != null) {
           predicates.add(cb.lessThanOrEqualTo(root.get(fieldName), endValue));
+      }
+  }
+
+  // --- DAYS (both included, either may be null) ---
+  public static <T> void addDaysPredicate(
+          Root<T> root,
+          CriteriaBuilder cb,
+          List<Predicate> predicates,
+          String fieldName,
+          LocalDate from,
+          LocalDate to) {
+
+      if (from != null) {
+          predicates.add(cb.greaterThanOrEqualTo(root.get(fieldName), from.atStartOfDay()));
+      }
+      if (to != null) {
+          predicates.add(cb.lessThan(root.get(fieldName), to.plusDays(1).atStartOfDay()));
       }
   }
 

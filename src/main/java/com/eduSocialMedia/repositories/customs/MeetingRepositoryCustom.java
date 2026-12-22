@@ -5,6 +5,7 @@ import java.util.Collection;
 
 import org.springframework.data.jpa.domain.Specification;
 
+import com.eduSocialMedia.dtos.meetings.AdminMeetingFindDto;
 import com.eduSocialMedia.dtos.meetings.MeetingFindDto;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
 
@@ -15,4 +16,9 @@ public interface MeetingRepositoryCustom {
    */
   Specification<MeetingEntity> hasCriteria(MeetingFindDto query, Long viewerId, Collection<Long> viewerGroupIds,
       LocalDateTime now);
+
+  /**
+   * Every meeting that is not deleted, whoever it belongs to.
+   */
+  Specification<MeetingEntity> hasAdminCriteria(AdminMeetingFindDto query);
 }

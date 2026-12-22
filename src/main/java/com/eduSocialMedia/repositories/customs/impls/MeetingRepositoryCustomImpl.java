@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
+import com.eduSocialMedia.dtos.meetings.AdminMeetingFindDto;
 import com.eduSocialMedia.dtos.meetings.MeetingFindDto;
 import com.eduSocialMedia.enums.MeetingListScopeEnum;
 import com.eduSocialMedia.repositories.customs.MeetingRepositoryCustom;
@@ -42,12 +43,7 @@ public class MeetingRepositoryCustomImpl implements MeetingRepositoryCustom {
       if (query.getGroupId() != null) {
         predicates.add(criteriaBuilder.equal(root.get("group").get("id"), query.getGroupId()));
       }
-      if (query.getKeyword() != null && !query.getKeyword().isBlank()) {
-        String pattern = "%" + QueryUtil.escapeLike(query.getKeyword().trim().toLowerCase()) + "%";
-        predicates.add(criteriaBuilder.or(
-            criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), pattern, QueryUtil.LIKE_ESCAPE),
-            criteriaBuilder.like(root.get("code"), pattern, QueryUtil.LIKE_ESCAPE)));
-      }
+      addKeyword(root, criteriaBuilder, predicates, query.getKeyword());
 
       switch (scope) {
         case UPCOMING -> {
@@ -64,6 +60,42 @@ public class MeetingRepositoryCustomImpl implements MeetingRepositoryCustom {
       criteriaQuery.orderBy(orderOf(scope, root, criteriaQuery, criteriaBuilder));
       return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
     };
+  }
+
+  @Override
+  public Specification<MeetingEntity> hasAdminCriteria(AdminMeetingFindDto query) {
+    return (root, criteriaQuery, criteriaBuilder) -> {
+      List<Predicate> predicates = new ArrayList<>();
+
+      QueryUtil.addEqualPredicate(root, criteriaBuilder, predicates, "isDeleted", false);
+      addKeyword(root, criteriaBuilder, predicates, query.getKeyword());
+      if (query.getGroupId() != null) {
+        predicates.add(criteriaBuilder.equal(root.get("group").get("id"), query.getGroupId()));
+      }
+      if (query.getHostName() != null && !query.getHostName().isBlank()) {
+        predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("host").get("fullName")),
+            containing(query.getHostName()), QueryUtil.LIKE_ESCAPE));
+      }
+      if (query.getLive() != null) {
+        Predicate live = hasSession(root, criteriaQuery, criteriaBuilder, true);
+        predicates.add(query.getLive() ? live : criteriaBuilder.not(live));
+      }
+      QueryUtil.addDaysPredicate(root, criteriaBuilder, predicates, "createdAt", query.getFrom(), query.getTo());
+
+      return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+    };
+  }
+
+  private void addKeyword(Root<MeetingEntity> root, CriteriaBuilder cb, List<Predicate> predicates, String keyword) {
+    if (keyword != null && !keyword.isBlank()) {
+      predicates.add(cb.or(
+          cb.like(cb.lower(root.get("title")), containing(keyword), QueryUtil.LIKE_ESCAPE),
+          cb.like(root.get("code"), containing(keyword), QueryUtil.LIKE_ESCAPE)));
+    }
+  }
+
+  private static String containing(String text) {
+    return "%" + QueryUtil.escapeLike(text.trim().toLowerCase()) + "%";
   }
 
   private Predicate isVisible(Root<MeetingEntity> root, CriteriaQuery<?> criteriaQuery, CriteriaBuilder cb,

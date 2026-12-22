@@ -2,6 +2,8 @@ package com.eduSocialMedia.services;
 
 import java.util.List;
 
+import org.springframework.http.ResponseEntity;
+
 import com.eduSocialMedia.dtos.meetings.MeetingAttendanceResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingSessionResponseDto;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
@@ -21,4 +23,9 @@ public interface MeetingAttendanceReportService {
   List<MeetingAttendanceResponseDto> buildAttendance(MeetingSessionEntity session);
 
   byte[] toCsv(List<MeetingAttendanceResponseDto> attendance);
+
+  /**
+   * The attendance as a CSV download.
+   */
+  ResponseEntity<byte[]> exportAttendance(MeetingSessionEntity session);
 }

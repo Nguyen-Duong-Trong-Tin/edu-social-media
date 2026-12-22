@@ -20,6 +20,9 @@ public interface MeetingAttendanceRepository extends JpaRepository<MeetingAttend
 
   List<MeetingAttendanceEntity> findAllBySessionIdAndLeftAtIsNull(Long sessionId);
 
+  @Query("select count(a) from MeetingAttendanceEntity a where a.leftAt is null and a.session.endedAt is null")
+  long countInLiveSessions();
+
   boolean existsBySessionIdAndUserId(Long sessionId, Long userId);
 
   @Query("select distinct a.session.id from MeetingAttendanceEntity a"

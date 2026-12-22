@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.eduSocialMedia.contants.MeetingErrorCode;
+import com.eduSocialMedia.converters.MeetingConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingInviteDto;
 import com.eduSocialMedia.dtos.meetings.MeetingInviteeResponseDto;
@@ -29,6 +30,7 @@ import com.eduSocialMedia.utils.MeetingTimeUtil;
 
 @Service
 public class ClientMeetingInvitationServiceImpl implements ClientMeetingInvitationService {
+  private final MeetingConverter meetingConverter;
   private final MeetingRepository meetingRepository;
   private final MeetingParticipantRepository meetingParticipantRepository;
   private final UserRepository userRepository;
@@ -36,10 +38,11 @@ public class ClientMeetingInvitationServiceImpl implements ClientMeetingInvitati
   private final MeetingTimeUtil meetingTimeUtil;
   private final MeetingNotificationService meetingNotificationService;
 
-  ClientMeetingInvitationServiceImpl(MeetingRepository meetingRepository,
+  ClientMeetingInvitationServiceImpl(MeetingConverter meetingConverter, MeetingRepository meetingRepository,
       MeetingParticipantRepository meetingParticipantRepository, UserRepository userRepository,
       MeetingAccessUtil meetingAccessUtil, MeetingTimeUtil meetingTimeUtil,
       MeetingNotificationService meetingNotificationService) {
+    this.meetingConverter = meetingConverter;
     this.meetingRepository = meetingRepository;
     this.meetingParticipantRepository = meetingParticipantRepository;
     this.userRepository = userRepository;
@@ -87,7 +90,7 @@ public class ClientMeetingInvitationServiceImpl implements ClientMeetingInvitati
     this.meetingNotificationService.sendInvitations(meeting, users.values(), emailsWithoutAccount, me);
 
     return ResponseDto.success(users.isEmpty() ? List.of()
-        : toDtos(this.meetingParticipantRepository.findAllByMeetingIdAndUserIdInOrderByIdAsc(meeting.getId(),
+        : this.meetingConverter.toMeetingInviteeResponseDtos(this.meetingParticipantRepository.findAllByMeetingIdAndUserIdInOrderByIdAsc(meeting.getId(),
             users.keySet())));
   }
 
@@ -101,7 +104,7 @@ public class ClientMeetingInvitationServiceImpl implements ClientMeetingInvitati
     if (!this.meetingAccessUtil.hasHostRights(meeting, me.getId())) {
       return ResponseDto.forbidden(List.of(MeetingErrorCode.NOT_HOST));
     }
-    return ResponseDto.success(toDtos(this.meetingParticipantRepository.findAllByMeetingIdAndRoleInOrderByIdAsc(
+    return ResponseDto.success(this.meetingConverter.toMeetingInviteeResponseDtos(this.meetingParticipantRepository.findAllByMeetingIdAndRoleInOrderByIdAsc(
         meeting.getId(), List.of(MeetingParticipantRoleEnum.CO_HOST, MeetingParticipantRoleEnum.INVITEE))));
   }
 
@@ -129,18 +132,5 @@ public class ClientMeetingInvitationServiceImpl implements ClientMeetingInvitati
 
   private static String normalize(String email) {
     return email.trim().toLowerCase(Locale.ROOT);
-  }
-
-  private static List<MeetingInviteeResponseDto> toDtos(List<MeetingParticipantEntity> participants) {
-    return participants.stream().map(participant -> {
-      UserEntity user = participant.getUser();
-      return MeetingInviteeResponseDto.builder()
-          .userId(user.getId())
-          .fullName(user.getFullName())
-          .avatar(user.getAvatar())
-          .email(user.getEmail())
-          .role(participant.getRole())
-          .build();
-    }).toList();
   }
 }

@@ -1,7 +1,5 @@
 package com.eduSocialMedia.services.client.impls;
 
-import java.nio.charset.StandardCharsets;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Function;
 
@@ -9,9 +7,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +29,6 @@ import com.eduSocialMedia.utils.MeetingAccessUtil;
 
 @Service
 public class ClientMeetingSessionServiceImpl implements ClientMeetingSessionService {
-  private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm");
   private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "startedAt", "id");
 
   private final MeetingRepository meetingRepository;
@@ -109,13 +103,7 @@ public class ClientMeetingSessionServiceImpl implements ClientMeetingSessionServ
       return found;
     }
 
-    MeetingSessionEntity session = found.getBody().getData();
-    String fileName = "diem-danh-" + code + "-" + FILE_TIME.format(session.getStartedAt()) + ".csv";
-    return ResponseEntity.ok()
-        .header(HttpHeaders.CONTENT_DISPOSITION,
-            ContentDisposition.attachment().filename(fileName).build().toString())
-        .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-        .body(this.reportService.toCsv(this.reportService.buildAttendance(session)));
+    return this.reportService.exportAttendance(found.getBody().getData());
   }
 
   /**

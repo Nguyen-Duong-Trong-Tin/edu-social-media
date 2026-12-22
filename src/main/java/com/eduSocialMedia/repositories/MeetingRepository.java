@@ -30,6 +30,7 @@ public interface MeetingRepository extends JpaRepository<MeetingEntity, Long>, J
   @EntityGraph(attributePaths = { "host", "group" })
   Optional<MeetingEntity> findByCodeAndIsDeletedFalse(String code);
 
+  @EntityGraph(attributePaths = { "host", "group" })
   Optional<MeetingEntity> findByIdAndIsDeletedFalse(Long id);
 
   /**
