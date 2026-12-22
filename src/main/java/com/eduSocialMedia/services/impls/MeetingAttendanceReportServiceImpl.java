@@ -24,6 +24,8 @@ import com.eduSocialMedia.dtos.meetings.MeetingSessionResponseDto;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository.SessionParticipantCount;
 import com.eduSocialMedia.repositories.MeetingNotesRepository;
+import com.eduSocialMedia.repositories.MeetingPollRepository;
+import com.eduSocialMedia.repositories.MeetingPollRepository.SessionPollCount;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository.SessionRecordingCount;
 import com.eduSocialMedia.repositories.MeetingTranscriptSegmentRepository;
@@ -43,15 +45,18 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
   private final MeetingRecordingRepository meetingRecordingRepository;
   private final MeetingTranscriptSegmentRepository segmentRepository;
   private final MeetingNotesRepository meetingNotesRepository;
+  private final MeetingPollRepository meetingPollRepository;
   private final MeetingTimeUtil meetingTimeUtil;
 
   MeetingAttendanceReportServiceImpl(MeetingAttendanceRepository meetingAttendanceRepository,
       MeetingRecordingRepository meetingRecordingRepository, MeetingTranscriptSegmentRepository segmentRepository,
-      MeetingNotesRepository meetingNotesRepository, MeetingTimeUtil meetingTimeUtil) {
+      MeetingNotesRepository meetingNotesRepository, MeetingPollRepository meetingPollRepository,
+      MeetingTimeUtil meetingTimeUtil) {
     this.meetingAttendanceRepository = meetingAttendanceRepository;
     this.meetingRecordingRepository = meetingRecordingRepository;
     this.segmentRepository = segmentRepository;
     this.meetingNotesRepository = meetingNotesRepository;
+    this.meetingPollRepository = meetingPollRepository;
     this.meetingTimeUtil = meetingTimeUtil;
   }
 
@@ -64,6 +69,8 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
             SessionParticipantCount::getParticipantCount));
     Map<Long, Integer> recordingCounts = this.meetingRecordingRepository.countRecordings(sessionIds).stream()
         .collect(Collectors.toMap(SessionRecordingCount::getSessionId, SessionRecordingCount::getRecordingCount));
+    Map<Long, Integer> pollCounts = this.meetingPollRepository.countPolls(sessionIds).stream()
+        .collect(Collectors.toMap(SessionPollCount::getSessionId, SessionPollCount::getPollCount));
     Set<Long> withTranscript = this.segmentRepository.findSessionIds(sessionIds);
     Set<Long> withNotes = this.meetingNotesRepository.findSessionIds(sessionIds);
     LocalDateTime now = this.meetingTimeUtil.now();
@@ -82,6 +89,7 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
           .startedByName(startedBy == null ? null : startedBy.getFullName())
           .participantCount(participantCounts.getOrDefault(session.getId(), 0))
           .recordingCount(recordingCounts.getOrDefault(session.getId(), 0))
+          .pollCount(pollCounts.getOrDefault(session.getId(), 0))
           .hasTranscript(withTranscript.contains(session.getId()))
           .hasNotes(withNotes.contains(session.getId()))
           .build();

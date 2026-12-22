@@ -16,6 +16,7 @@ public final class MeetingErrorCode {
   public static final String NOT_RECORDING = "NOT_RECORDING";
   public static final String RECORDING_NOT_READY = "RECORDING_NOT_READY";
   public static final String TRANSCRIPT_NOT_ACTIVE = "TRANSCRIPT_NOT_ACTIVE";
+  public static final String POLL_CLOSED = "POLL_CLOSED";
   public static final String AI_NOT_CONFIGURED = "AI_NOT_CONFIGURED";
   public static final String SESSION_NOT_ENDED = "SESSION_NOT_ENDED";
   public static final String NOT_HOST = "NOT_HOST";
