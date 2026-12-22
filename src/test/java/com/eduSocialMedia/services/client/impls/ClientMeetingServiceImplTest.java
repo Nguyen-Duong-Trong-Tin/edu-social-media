@@ -2,6 +2,8 @@ package com.eduSocialMedia.services.client.impls;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -50,6 +52,7 @@ import com.eduSocialMedia.repositories.entities.MeetingParticipantEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingRoomControlService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.services.impls.MeetingRoomStateServiceImpl;
 import com.eduSocialMedia.utils.GroupMembershipUtil;
@@ -91,6 +94,8 @@ class ClientMeetingServiceImplTest {
   private LiveKitService liveKitService;
 
   @Mock
+  private MeetingRoomControlService meetingRoomControlService;
+  @Mock
   private MeetingSessionLifecycleService meetingSessionLifecycleService;
 
   private ClientMeetingServiceImpl meetingService;
@@ -103,11 +108,10 @@ class ClientMeetingServiceImplTest {
         meetingSessionRepository, meetingAdmissionRepository, groupRepository, userRepository, groupMembershipUtil,
         meetingAccessUtil, meetingCodeUtil, liveKitService,
         new MeetingRoomStateServiceImpl(meetingSessionRepository, liveKitService, new ObjectMapper()),
-        meetingSessionLifecycleService, new MeetingTimeUtil(TIMEZONE));
+        meetingRoomControlService, meetingSessionLifecycleService, new MeetingTimeUtil(TIMEZONE));
 
     lenient().when(meetingCodeUtil.generateUniqueCode()).thenReturn(CODE);
     lenient().when(meetingRepository.save(any())).thenAnswer(call -> call.getArgument(0));
-    lenient().when(meetingRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
     lenient().when(groupRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(group));
   }
 
@@ -286,6 +290,19 @@ class ClientMeetingServiceImplTest {
         .scheduledEndAt(now()).build(), me).getStatusCode().value()).isEqualTo(400);
     assertThat(meetingService.update(CODE, MeetingUpdateDto.builder().title(" ").build(), me).getStatusCode()
         .value()).isEqualTo(400);
+  }
+
+  @Test
+  void updateReachesTheRunningRoom() {
+    MeetingEntity meeting = givenMeeting(true);
+    lenient().when(meetingAccessUtil.hasHostRights(meeting, 3L)).thenReturn(true);
+
+    meetingService.update(CODE, MeetingUpdateDto.builder().title("Mới").build(), me);
+    verify(liveKitService).updateRoomMetadata(eq(ROOM), contains("Mới"));
+    verifyNoInteractions(meetingRoomControlService);
+
+    meetingService.update(CODE, MeetingUpdateDto.builder().allowMicrophone(false).build(), me);
+    verify(meetingRoomControlService).applyPublishSettings(meeting, ROOM);
   }
 
   private MeetingEntity givenMeeting(boolean live) {

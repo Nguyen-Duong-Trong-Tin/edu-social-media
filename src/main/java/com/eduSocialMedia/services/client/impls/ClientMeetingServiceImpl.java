@@ -40,6 +40,7 @@ import com.eduSocialMedia.repositories.entities.MeetingParticipantEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingRoomControlService;
 import com.eduSocialMedia.services.MeetingRoomStateService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.services.client.ClientMeetingService;
@@ -72,6 +73,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
   private final MeetingCodeUtil meetingCodeUtil;
   private final LiveKitService liveKitService;
   private final MeetingRoomStateService meetingRoomStateService;
+  private final MeetingRoomControlService meetingRoomControlService;
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
   private final MeetingTimeUtil meetingTimeUtil;
 
@@ -80,8 +82,8 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       MeetingAdmissionRepository meetingAdmissionRepository, GroupRepository groupRepository,
       UserRepository userRepository, GroupMembershipUtil groupMembershipUtil, MeetingAccessUtil meetingAccessUtil,
       MeetingCodeUtil meetingCodeUtil, LiveKitService liveKitService,
-      MeetingRoomStateService meetingRoomStateService, MeetingSessionLifecycleService meetingSessionLifecycleService,
-      MeetingTimeUtil meetingTimeUtil) {
+      MeetingRoomStateService meetingRoomStateService, MeetingRoomControlService meetingRoomControlService,
+      MeetingSessionLifecycleService meetingSessionLifecycleService, MeetingTimeUtil meetingTimeUtil) {
     this.meetingConverter = meetingConverter;
     this.meetingRepository = meetingRepository;
     this.meetingParticipantRepository = meetingParticipantRepository;
@@ -94,6 +96,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     this.meetingCodeUtil = meetingCodeUtil;
     this.liveKitService = liveKitService;
     this.meetingRoomStateService = meetingRoomStateService;
+    this.meetingRoomControlService = meetingRoomControlService;
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
     this.meetingTimeUtil = meetingTimeUtil;
   }
@@ -186,8 +189,8 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     return ResponseDto.success(responseDto);
   }
 
+  // Not transactional: a running room is updated through LiveKit
   @Override
-  @Transactional
   public ResponseEntity<ResponseDto<MeetingResponseDto>> update(String code, MeetingUpdateDto updateDto,
       UserEntity me) {
     MeetingEntity meeting = this.meetingRepository.findByCodeAndIsDeletedFalse(code).orElse(null);
@@ -208,10 +211,23 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     }
 
     this.meetingConverter.copyToMeetingEntity(updateDto, meeting);
-    // Flushed so the response has the new updatedAt
-    meeting = this.meetingRepository.saveAndFlush(meeting);
+    this.meetingRepository.save(meeting);
+    // Read again for the new updatedAt: what save returns has no host and group loaded
+    meeting = this.meetingRepository.findByCodeAndIsDeletedFalse(code).orElse(null);
+    if (meeting == null) {
+      return meetingNotFound();
+    }
 
-    return ResponseDto.success(this.meetingConverter.toMeetingResponseDto(meeting, findActiveSession(meeting)));
+    MeetingSessionEntity session = findActiveSession(meeting);
+    if (session != null) {
+      this.meetingRoomStateService.pushRoomMetadata(meeting);
+      // Whenever given, not only when changed: sending the same request again repairs a failed update
+      if (updateDto.getAllowMicrophone() != null || updateDto.getAllowCamera() != null
+          || updateDto.getAllowScreenShare() != null) {
+        this.meetingRoomControlService.applyPublishSettings(meeting, session.getLivekitRoom());
+      }
+    }
+    return ResponseDto.success(this.meetingConverter.toMeetingResponseDto(meeting, session));
   }
 
   // Not transactional: ending the call goes through LiveKit

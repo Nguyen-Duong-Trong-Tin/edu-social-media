@@ -220,4 +220,41 @@ class MeetingAccessUtilTest {
     assertThat(meetingAccessUtil.resolveJoinMode(meeting(accessType, true, false), caller.id(), session()))
         .isEqualTo(expected);
   }
+
+  @ParameterizedTest
+  @CsvSource({
+      // actor, target, may mute and lower the hand, may remove
+      "HOST,        HOST,        true,  false",
+      "HOST,        CO_HOST,     true,  true",
+      "HOST,        PARTICIPANT, true,  true",
+      "CO_HOST,     HOST,        false, false",
+      "CO_HOST,     CO_HOST,     true,  false",
+      "CO_HOST,     PARTICIPANT, true,  true",
+      "PARTICIPANT, HOST,        false, false",
+      "PARTICIPANT, CO_HOST,     false, false",
+      "PARTICIPANT, PARTICIPANT, false, false",
+  })
+  void decidesWhoActsOnWhom(MeetingRoleEnum actor, MeetingRoleEnum target, boolean canModerate, boolean canRemove) {
+    assertThat(meetingAccessUtil.canModerate(actor, target)).isEqualTo(canModerate);
+    assertThat(meetingAccessUtil.canRemove(actor, target)).isEqualTo(canRemove);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      // caller, admission, decided before, expected
+      "MEMBER,  REMOVED,  true,  true",
+      "MEMBER,  DENIED,   true,  true",
+      "MEMBER,  PENDING,  true,  true",
+      "MEMBER,  PENDING,  false, false",
+      "MEMBER,  ADMITTED, true,  false",
+      "CO_HOST, REMOVED,  true,  false",
+  })
+  void knowsWhoWasRefused(Caller caller, MeetingAdmissionStatusEnum status, boolean decided, boolean expected) {
+    lenient().when(meetingAdmissionRepository.findBySessionIdAndUserId(SESSION_ID, caller.id()))
+        .thenReturn(Optional.of(MeetingAdmissionEntity.builder().status(status)
+            .resolvedAt(decided ? LocalDateTime.of(2026, 12, 20, 19, 0) : null).build()));
+
+    assertThat(meetingAccessUtil.isRefused(meeting(TRUSTED, true, false), caller.id(), SESSION_ID))
+        .isEqualTo(expected);
+  }
 }

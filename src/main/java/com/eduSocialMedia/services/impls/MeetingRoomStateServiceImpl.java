@@ -12,10 +12,12 @@ import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
 import com.eduSocialMedia.services.MeetingRoomStateService;
+import com.eduSocialMedia.utils.LiveKitIdentityUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import livekit.LivekitModels.ParticipantInfo;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -23,6 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
   private static final TypeReference<Map<String, Object>> JSON_OBJECT = new TypeReference<>() {
   };
+
+  private static final String ROLE = "role";
+  private static final String HAND_RAISED_AT = "handRaisedAt";
 
   private final MeetingSessionRepository meetingSessionRepository;
   private final LiveKitService liveKitService;
@@ -77,8 +82,8 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     metadata.put("userId", user.getId());
     metadata.put("fullName", user.getFullName());
     metadata.put("avatar", user.getAvatar());
-    metadata.put("role", role);
-    metadata.put("handRaisedAt", handRaisedAt);
+    metadata.put(ROLE, role);
+    metadata.put(HAND_RAISED_AT, handRaisedAt);
     metadata.put("guest", false);
     return toJson(metadata);
   }
@@ -95,6 +100,45 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
       log.warn("Invalid participant metadata: {}", ex.getOriginalMessage());
       return Map.of();
     }
+  }
+
+  @Override
+  public MeetingRoleEnum roleOf(ParticipantInfo participant) {
+    Object role = parseParticipantMetadata(participant.getMetadata()).get(ROLE);
+    for (MeetingRoleEnum value : MeetingRoleEnum.values()) {
+      if (value.name().equals(role)) {
+        return value;
+      }
+    }
+    return MeetingRoleEnum.PARTICIPANT;
+  }
+
+  @Override
+  public void updateRole(String roomName, ParticipantInfo participant, MeetingRoleEnum role) {
+    updateParticipantMetadata(roomName, participant, ROLE, role);
+  }
+
+  @Override
+  public void updateHand(String roomName, ParticipantInfo participant, boolean raised) {
+    boolean isRaised = parseParticipantMetadata(participant.getMetadata()).get(HAND_RAISED_AT) != null;
+    if (isRaised != raised) {
+      updateParticipantMetadata(roomName, participant, HAND_RAISED_AT, raised ? System.currentTimeMillis() : null);
+    }
+  }
+
+  private void updateParticipantMetadata(String roomName, ParticipantInfo participant, String field, Object value) {
+    String identity = participant.getIdentity();
+    Map<String, Object> metadata = new LinkedHashMap<>();
+    // Defaults, for metadata that is missing or invalid
+    metadata.put("userId", LiveKitIdentityUtil.userIdOf(identity));
+    metadata.put("fullName", participant.getName());
+    metadata.put("avatar", null);
+    metadata.put(ROLE, MeetingRoleEnum.PARTICIPANT);
+    metadata.put(HAND_RAISED_AT, null);
+    metadata.put("guest", LiveKitIdentityUtil.userIdOf(identity) == null);
+    metadata.putAll(parseParticipantMetadata(participant.getMetadata()));
+    metadata.put(field, value);
+    this.liveKitService.updateParticipantMetadata(roomName, identity, toJson(metadata));
   }
 
   private String toJson(Map<String, Object> metadata) {

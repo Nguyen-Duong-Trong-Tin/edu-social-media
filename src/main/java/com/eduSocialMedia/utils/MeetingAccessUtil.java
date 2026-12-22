@@ -52,8 +52,38 @@ public class MeetingAccessUtil {
     return hasHostRights(resolveRole(meeting, userId));
   }
 
+  /**
+   * Whether actor may mute target or lower their hand. Nobody but the host acts on the host.
+   */
+  public boolean canModerate(MeetingRoleEnum actor, MeetingRoleEnum target) {
+    return hasHostRights(actor) && (target != MeetingRoleEnum.HOST || actor == MeetingRoleEnum.HOST);
+  }
+
+  /**
+   * Whether actor may remove target from the call: co-hosts only remove participants, the host is never removed.
+   */
+  public boolean canRemove(MeetingRoleEnum actor, MeetingRoleEnum target) {
+    return switch (target) {
+      case HOST -> false;
+      case CO_HOST -> actor == MeetingRoleEnum.HOST;
+      case PARTICIPANT -> hasHostRights(actor);
+    };
+  }
+
   public boolean isTrusted(MeetingEntity meeting, Long userId) {
     return hasHostRights(meeting, userId) || isInviteeOrGroupMember(meeting, userId);
+  }
+
+  /**
+   * Whether a host denied or removed the user in this session and nobody has let them in since.
+   */
+  public boolean isRefused(MeetingEntity meeting, Long userId, Long sessionId) {
+    MeetingAdmissionEntity admission = this.meetingAdmissionRepository.findBySessionIdAndUserId(sessionId, userId)
+        .orElse(null);
+    return admission != null
+        && admission.getStatus() != MeetingAdmissionStatusEnum.ADMITTED
+        && (admission.getStatus() != MeetingAdmissionStatusEnum.PENDING || admission.getResolvedAt() != null)
+        && !hasHostRights(meeting, userId);
   }
 
   /**
@@ -144,7 +174,7 @@ public class MeetingAccessUtil {
     return sources;
   }
 
-  private boolean hasHostRights(MeetingRoleEnum role) {
+  public boolean hasHostRights(MeetingRoleEnum role) {
     return role == MeetingRoleEnum.HOST || role == MeetingRoleEnum.CO_HOST;
   }
 
