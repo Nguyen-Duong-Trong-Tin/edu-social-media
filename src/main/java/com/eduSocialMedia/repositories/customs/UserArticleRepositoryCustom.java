@@ -8,7 +8,8 @@ public interface UserArticleRepositoryCustom {
   Specification<UserArticleEntity> hasCriteria(UserArticleFindDto query);
 
   /**
-   * PUBLIC articles, plus every article owned by userId.
+   * Every article owned by userId, plus the PUBLIC ones and the FRIENDS ones of their friends, unless either blocked the
+   * other.
    */
   Specification<UserArticleEntity> isVisibleTo(Long userId);
 }

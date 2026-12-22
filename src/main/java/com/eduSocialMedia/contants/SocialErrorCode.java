@@ -5,6 +5,7 @@ package com.eduSocialMedia.contants;
  */
 public final class SocialErrorCode {
   public static final String CANNOT_FRIEND_SELF = "CANNOT_FRIEND_SELF";
+  public static final String CANNOT_BLOCK_SELF = "CANNOT_BLOCK_SELF";
   public static final String BLOCKED = "BLOCKED";
   public static final String NOT_REQUEST_RECEIVER = "NOT_REQUEST_RECEIVER";
   public static final String NOT_REQUEST_SENDER = "NOT_REQUEST_SENDER";

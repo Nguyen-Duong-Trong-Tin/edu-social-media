@@ -21,15 +21,19 @@ import com.eduSocialMedia.repositories.UserArticleRepository;
 import com.eduSocialMedia.repositories.entities.UserArticleEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientUserArticleService;
+import com.eduSocialMedia.utils.FriendshipUtil;
 
 @Service
 public class ClientUserArticleServiceImpl implements ClientUserArticleService {
   private final UserArticleConverter userArticleConverter;
   private final UserArticleRepository userArticleRepository;
+  private final FriendshipUtil friendshipUtil;
 
-  ClientUserArticleServiceImpl(UserArticleConverter userArticleConverter, UserArticleRepository userArticleRepository) {
+  ClientUserArticleServiceImpl(UserArticleConverter userArticleConverter, UserArticleRepository userArticleRepository,
+      FriendshipUtil friendshipUtil) {
     this.userArticleConverter = userArticleConverter;
     this.userArticleRepository = userArticleRepository;
+    this.friendshipUtil = friendshipUtil;
   }
 
   @Override
@@ -115,7 +119,7 @@ public class ClientUserArticleServiceImpl implements ClientUserArticleService {
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<UserArticleResponseDto>> findById(Long id, UserEntity me) {
     UserArticleEntity entity = this.userArticleRepository.findByIdAndIsDeletedFalse(id).orElse(null);
-    // Someone else's non-public article is reported as missing, same as in find
+    // An article that is not shared with me is reported as missing, same as in find
     if (entity == null || !isVisibleTo(entity, me)) {
       return ResponseDto.notFound("User article not found");
     }
@@ -125,6 +129,13 @@ public class ClientUserArticleServiceImpl implements ClientUserArticleService {
   }
 
   private boolean isVisibleTo(UserArticleEntity entity, UserEntity me) {
-    return entity.getStatus() == UserArticleStatusEnum.PUBLIC || entity.getUser().getId().equals(me.getId());
+    Long ownerId = entity.getUser().getId();
+    if (ownerId.equals(me.getId())) {
+      return true;
+    }
+    boolean isShared = entity.getStatus() == UserArticleStatusEnum.PUBLIC
+        || entity.getStatus() == UserArticleStatusEnum.FRIENDS
+            && this.friendshipUtil.areFriends(me.getId(), ownerId);
+    return isShared && !this.friendshipUtil.isBlockedEitherWay(me.getId(), ownerId);
   }
 }

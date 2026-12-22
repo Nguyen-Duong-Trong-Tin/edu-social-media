@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,6 +18,7 @@ import com.eduSocialMedia.annotations.CurrentUser;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.friends.FriendResponseDto;
+import com.eduSocialMedia.dtos.friends.FriendSuggestionResponseDto;
 import com.eduSocialMedia.dtos.friends.RelationshipResponseDto;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
@@ -66,5 +68,20 @@ public class ClientFriendController {
   public ResponseEntity<ResponseDto<List<RelationshipResponseDto>>> getRelationships(
       @RequestParam List<Long> userIds, @CurrentUser UserEntity me) {
     return this.friendService.getRelationships(userIds, me);
+  }
+
+  // People I may know: 20 by default, 50 at most
+  @GetMapping("/suggestions")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<List<FriendSuggestionResponseDto>>> findSuggestions(
+      @RequestParam(required = false) Integer limit, @CurrentUser UserEntity me) {
+    return this.friendService.findSuggestions(limit, me);
+  }
+
+  @PostMapping("/suggestions/{userId}/dismiss")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<Object>> dismissSuggestion(@PathVariable Long userId,
+      @CurrentUser UserEntity me) {
+    return this.friendService.dismissSuggestion(userId, me);
   }
 }

@@ -29,6 +29,8 @@ public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpec
 
   Optional<UserEntity> findBySlug(String slug);
 
+  Optional<UserEntity> findBySlugAndIsDeletedFalseAndIsActiveTrue(String slug);
+
   Optional<UserEntity> findByIdAndIsDeletedFalse(Long id);
 
   Optional<UserEntity> findByIdAndIsDeletedFalseAndIsActiveTrue(Long id);
@@ -46,10 +48,13 @@ public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpec
 
   /**
    * Active, not deleted users other than excludedId whose full name matches namePattern (case-insensitive LIKE,
-   * escaped with '!') or whose email equals email (already lower-cased), ordered by name.
+   * escaped with '!') or whose email equals email (already lower-cased), ordered by name. Leaves out whoever has a
+   * block with excludedId, in either direction.
    */
   @Query("select u from UserEntity u where u.isDeleted = false and u.isActive = true and u.id <> :excludedId"
       + " and (u.fullName ilike :namePattern escape '!' or lower(u.email) = :email)"
+      + " and not exists (select b.id from UserBlockEntity b where (b.blocker.id = :excludedId"
+      + " and b.blocked.id = u.id) or (b.blocker.id = u.id and b.blocked.id = :excludedId))"
       + " order by u.fullName asc, u.id asc")
   List<UserEntity> searchActive(@Param("namePattern") String namePattern, @Param("email") String email,
       @Param("excludedId") Long excludedId, Limit limit);

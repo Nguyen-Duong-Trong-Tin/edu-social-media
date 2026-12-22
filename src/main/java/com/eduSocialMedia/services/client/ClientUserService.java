@@ -11,6 +11,7 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
+import com.eduSocialMedia.dtos.users.UserProfileResponseDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
@@ -30,5 +31,7 @@ public interface ClientUserService {
   ResponseEntity<ResponseDto<UserResponseDto>> findById(Long id);
 
   ResponseEntity<ResponseDto<List<UserBriefResponseDto>>> search(String q, Integer limit, UserEntity me);
+
+  ResponseEntity<ResponseDto<UserProfileResponseDto>> findProfile(String slug, UserEntity me);
 }
 

@@ -238,7 +238,7 @@ Trình duyệt ở bảng trên · camera, micro và giọng nói thật · Gemi
 - [x] `LIVEKIT_API_SECRET` và S3 key không có trong FE. Trong git chỉ có secret dev (`docker/meet/livekit.yaml`, `egress.yaml`), không dùng cho production.
 - [x] Webhook kiểm tra chữ ký; thiếu chữ ký trả 401.
 - [x] Token LiveKit hạn 10 phút, `canUpdateOwnMetadata = false`.
-- [x] Mọi endpoint họp có `@Auth`; chỉ webhook và 4 endpoint khách là `@PublicApi`. `MeetingEndpointSecurityTest` giữ điều này.
+- [x] Mọi endpoint họp có `@Auth`; chỉ webhook và 4 endpoint khách là `@PublicApi`. `EndpointSecurityTest` giữ điều này.
 - [x] Ma trận vai trò × kiểu truy cập × hành động: `MeetingPermissionMatrixTest`, `MeetingAccessUtilTest`.
 - [x] Giới hạn tần suất cho join-requests, chat, ring, guest-requests.
 - [x] Bản ghi chỉ xem qua link có chữ ký, hạn 1 giờ; link không chữ ký trả 403.

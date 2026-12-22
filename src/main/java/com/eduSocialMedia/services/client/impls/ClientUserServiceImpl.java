@@ -15,16 +15,20 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.friends.RelationshipResponseDto;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
+import com.eduSocialMedia.dtos.users.UserProfileResponseDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.CloudinaryService;
+import com.eduSocialMedia.services.RelationshipService;
 import com.eduSocialMedia.services.client.ClientUserService;
+import com.eduSocialMedia.utils.FriendshipUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 import com.eduSocialMedia.utils.QueryUtil;
@@ -41,15 +45,20 @@ public class ClientUserServiceImpl implements ClientUserService {
   private final PasswordEncoder passwordEncoder;
   private final SecurityUtil securityUtil;
   private final TokenVersionUtil tokenVersionUtil;
+  private final FriendshipUtil friendshipUtil;
+  private final RelationshipService relationshipService;
 
   ClientUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService, UserRepository userRepository,
-      PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil) {
+      PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
+      FriendshipUtil friendshipUtil, RelationshipService relationshipService) {
     this.userConverter = userConverter;
     this.cloudinaryService = cloudinaryService;
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.securityUtil = securityUtil;
     this.tokenVersionUtil = tokenVersionUtil;
+    this.friendshipUtil = friendshipUtil;
+    this.relationshipService = relationshipService;
   }
 
   @Override
@@ -220,6 +229,30 @@ public class ClientUserServiceImpl implements ClientUserService {
     List<UserEntity> users = this.userRepository.searchActive("%" + QueryUtil.escapeLike(keyword) + "%",
         keyword.toLowerCase(Locale.ROOT), me.getId(), Limit.of(size));
     return ResponseDto.success(users.stream().map(this.userConverter::toUserBriefResponseDto).toList());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<UserProfileResponseDto>> findProfile(String slug, UserEntity me) {
+    UserEntity user = this.userRepository.findBySlugAndIsDeletedFalseAndIsActiveTrue(slug).orElse(null);
+    // Whoever I blocked is still shown to me, so that I can unblock them
+    if (user == null || this.friendshipUtil.hasBlocked(user.getId(), me.getId())) {
+      return ResponseDto.notFound("User not found");
+    }
+
+    RelationshipResponseDto relationship = this.relationshipService.get(me.getId(), user.getId());
+    return ResponseDto.success(UserProfileResponseDto.builder()
+        .id(user.getId())
+        .fullName(user.getFullName())
+        .slug(user.getSlug())
+        .avatar(user.getAvatar())
+        .coverPhoto(user.getCoverPhoto())
+        .bio(user.getBio())
+        .createdAt(user.getCreatedAt())
+        .friendCount(relationship.getFriendCount())
+        .mutualFriendCount(relationship.getMutualFriendCount())
+        .relationship(relationship)
+        .build());
   }
 
   private String generateSlug(String fullName) {

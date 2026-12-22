@@ -26,6 +26,7 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
+import com.eduSocialMedia.dtos.users.UserProfileResponseDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
@@ -82,6 +83,13 @@ public class ClientUserController {
   public ResponseEntity<ResponseDto<List<UserBriefResponseDto>>> search(@RequestParam(required = false) String q,
       @RequestParam(required = false) Integer limit, @CurrentUser UserEntity me) {
     return this.userService.search(q, limit, me);
+  }
+
+  @GetMapping("/profile/{slug}")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<UserProfileResponseDto>> findProfile(@PathVariable String slug,
+      @CurrentUser UserEntity me) {
+    return this.userService.findProfile(slug, me);
   }
 
   @GetMapping("/{id}")

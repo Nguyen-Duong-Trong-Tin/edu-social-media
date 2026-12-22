@@ -20,14 +20,14 @@ import com.eduSocialMedia.annotations.PublicApi;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 
 /**
- * Fails when a new meeting endpoint is public by mistake, or open to the wrong kind of account.
+ * Fails when a new meeting or friend endpoint is public by mistake, or open to the wrong kind of account.
  */
-class MeetingEndpointSecurityTest {
+class EndpointSecurityTest {
   @Test
   void onlyTheWebhookAndTheGuestEndpointsArePublic() throws ClassNotFoundException {
     List<String> open = new ArrayList<>();
     int checked = 0;
-    for (Method endpoint : meetingEndpoints()) {
+    for (Method endpoint : endpoints("Meeting", "LiveKit")) {
       checked++;
       String name = endpoint.getDeclaringClass().getSimpleName() + "." + endpoint.getName();
       Auth auth = endpoint.getAnnotation(Auth.class);
@@ -47,14 +47,25 @@ class MeetingEndpointSecurityTest {
         "ClientMeetingGuestController.findMine", "ClientMeetingGuestController.cancelMine");
   }
 
-  private static List<Method> meetingEndpoints() throws ClassNotFoundException {
+  @Test
+  void friendAndBlockEndpointsAreForUsers() throws ClassNotFoundException {
+    List<Method> endpoints = endpoints("ClientFriend", "ClientUserBlock");
+    assertThat(endpoints).hasSizeGreaterThanOrEqualTo(17);
+    for (Method endpoint : endpoints) {
+      Auth auth = endpoint.getAnnotation(Auth.class);
+      assertThat(auth).as(endpoint.getName()).isNotNull();
+      assertThat(auth.value()).as(endpoint.getName()).containsExactly(AuthTypeEnum.USER);
+    }
+  }
+
+  private static List<Method> endpoints(String... controllerNames) throws ClassNotFoundException {
     ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
     scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
     List<Method> endpoints = new ArrayList<>();
     for (BeanDefinition definition : scanner.findCandidateComponents("com.eduSocialMedia.controllers")) {
       Class<?> controller = Class.forName(definition.getBeanClassName());
       String name = controller.getSimpleName();
-      if (name.contains("Meeting") || name.contains("LiveKit")) {
+      if (Arrays.stream(controllerNames).anyMatch(name::contains)) {
         Arrays.stream(controller.getDeclaredMethods())
             .filter(method -> AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class))
             .forEach(endpoints::add);

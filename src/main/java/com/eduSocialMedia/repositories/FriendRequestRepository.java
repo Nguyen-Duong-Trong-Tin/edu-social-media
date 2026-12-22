@@ -65,4 +65,10 @@ public interface FriendRequestRepository extends JpaRepository<FriendRequestEnti
       + " r.updatedAt = current_timestamp where r.id = :id and r.status = FriendRequestStatusEnum.PENDING")
   int close(@Param("id") Long id, @Param("status") FriendRequestStatusEnum status,
       @Param("respondedAt") LocalDateTime respondedAt);
+
+  @Modifying
+  @Query("update FriendRequestEntity r set r.status = FriendRequestStatusEnum.CANCELED, r.respondedAt = :respondedAt,"
+      + " r.updatedAt = current_timestamp where r.status = FriendRequestStatusEnum.PENDING"
+      + " and ((r.sender.id = :a and r.receiver.id = :b) or (r.sender.id = :b and r.receiver.id = :a))")
+  int cancelBetween(@Param("a") Long a, @Param("b") Long b, @Param("respondedAt") LocalDateTime respondedAt);
 }
