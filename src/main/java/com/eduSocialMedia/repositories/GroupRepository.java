@@ -11,6 +11,8 @@ import com.eduSocialMedia.repositories.entities.GroupEntity;
 public interface GroupRepository extends JpaRepository<GroupEntity, Long>, JpaSpecificationExecutor<GroupEntity>, GroupRepositoryCustom {
   Optional<GroupEntity> findBySlug(String slug);
 
+  Optional<GroupEntity> findBySlugAndIsDeletedFalse(String slug);
+
   Optional<GroupEntity> findByNameAndIsDeletedFalse(String name);
 
   Optional<GroupEntity> findByIdAndIsDeletedFalse(Long id);

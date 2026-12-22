@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import com.eduSocialMedia.dtos.auth.AuthRegisterDto;
 import com.eduSocialMedia.dtos.auth.AuthRegisterResponseDto;
+import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
@@ -28,6 +29,10 @@ public class UserConverter {
 
   public UserResponseDto toUserResponseDto(UserEntity userEntity) {
     return this.modelMapper.map(userEntity, UserResponseDto.class);
+  }
+
+  public UserBriefResponseDto toUserBriefResponseDto(UserEntity userEntity) {
+    return this.modelMapper.map(userEntity, UserBriefResponseDto.class);
   }
 
   public AuthRegisterResponseDto toAuthRegisterResponseDto(UserEntity userEntity) {

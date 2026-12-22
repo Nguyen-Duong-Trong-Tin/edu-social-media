@@ -1,5 +1,7 @@
 package com.eduSocialMedia.controllers.client;
 
+import java.util.List;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
@@ -17,15 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.eduSocialMedia.annotations.Auth;
+import com.eduSocialMedia.annotations.CurrentUser;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
+import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientUserService;
 
 import jakarta.validation.Valid;
@@ -69,6 +74,14 @@ public class ClientUserController {
   public ResponseEntity<ResponseDto<ResponseSpecification<UserResponseDto>>> find(UserFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.userService.find(query, pageable);
+  }
+
+  // Finds people to invite: q (2+ characters) matches part of the name or the whole email; limit 10 by default, 20 max
+  @GetMapping("/search")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<List<UserBriefResponseDto>>> search(@RequestParam(required = false) String q,
+      @RequestParam(required = false) Integer limit, @CurrentUser UserEntity me) {
+    return this.userService.search(q, limit, me);
   }
 
   @GetMapping("/{id}")

@@ -16,6 +16,7 @@ import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
+import com.eduSocialMedia.dtos.groups.MyGroupResponseDto;
 import com.eduSocialMedia.enums.GroupMemberRoleEnum;
 import com.eduSocialMedia.enums.GroupMemberStatusEnum;
 import com.eduSocialMedia.repositories.GroupMemberRepository;
@@ -156,6 +157,31 @@ public class ClientGroupServiceImpl implements ClientGroupService {
 
     GroupResponseDto groupResponseDto = this.groupConverter.toGroupResponseDto(groupEntity);
     return ResponseDto.success(groupResponseDto);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<MyGroupResponseDto>> findBySlug(String slug, UserEntity me) {
+    GroupEntity groupEntity = this.groupRepository.findBySlugAndIsDeletedFalse(slug).orElse(null);
+    if (groupEntity == null) {
+      return ResponseDto.notFound("Group not found");
+    }
+
+    // Any status counts here, so a pending member sees myStatus = PENDING
+    GroupMemberEntity membership = this.groupMemberRepository.findByGroupIdAndUserId(groupEntity.getId(), me.getId())
+        .orElse(null);
+    return ResponseDto.success(this.groupConverter.toMyGroupResponseDto(groupEntity, membership));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<List<MyGroupResponseDto>>> findMine(UserEntity me) {
+    List<MyGroupResponseDto> groups = this.groupMemberRepository
+        .findAllWithGroupByUserIdAndStatus(me.getId(), GroupMemberStatusEnum.APPROVED)
+        .stream()
+        .map(membership -> this.groupConverter.toMyGroupResponseDto(membership.getGroup(), membership))
+        .toList();
+    return ResponseDto.success(groups);
   }
 
   private String generateSlug(String name) {
