@@ -1,0 +1,64 @@
+# Máy backend cho PRODUCTION: backend, Nginx (TLS), PostgreSQL (tuỳ chọn). Chạy trên Linux.
+# Hướng dẫn: docs/DEPLOY_ORACLE.md. Chỉ chạy 1 bản backend (docs/meet/RUNBOOK.md mục 1).
+name: edu-api
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+services:
+  backend:
+    build: ../..
+    image: edu-social-media:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        format: raw # giữ nguyên ký tự $ trong mật khẩu; đừng đặt giá trị trong dấu nháy
+    ports:
+      - "127.0.0.1:8081:8081" # chỉ Nginx vào được, không mở ra internet
+    mem_limit: 2g
+    stop_grace_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    logging: *logging
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    network_mode: host # để thấy IP thật của người dùng (giới hạn đăng nhập dựa vào IP)
+    environment:
+      API_DOMAIN: "${API_DOMAIN:?chưa đặt trong .env}"
+    # Dùng chung api.conf với RUNBOOK, thay domain lúc khởi động. Ghi đè default.conf nên cổng 80 để trống cho certbot
+    command:
+      - sh
+      - -c
+      - sed "s/api\.example\.com/$$API_DOMAIN/g" /api.conf > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'
+    volumes:
+      - ../meet/production/nginx/api.conf:/api.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - backend
+    logging: *logging
+
+  # Chỉ chạy khi .env có COMPOSE_PROFILES=db
+  postgres:
+    image: postgres:17-alpine
+    profiles: [db]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: edu
+      POSTGRES_USER: "${DB_USERNAME:-}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d edu"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+volumes:
+  postgres-data:
