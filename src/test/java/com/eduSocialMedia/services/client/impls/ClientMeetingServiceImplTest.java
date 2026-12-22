@@ -46,6 +46,7 @@ import com.eduSocialMedia.exceptions.LiveKitException;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.MeetingAdmissionRepository;
 import com.eduSocialMedia.repositories.MeetingParticipantRepository;
+import com.eduSocialMedia.repositories.MeetingNotesRepository;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
@@ -117,8 +118,8 @@ class ClientMeetingServiceImplTest {
     this.meetingService = new ClientMeetingServiceImpl(converter, meetingRepository, meetingParticipantRepository,
         meetingSessionRepository, meetingAdmissionRepository, meetingRecordingRepository, groupRepository,
         userRepository, groupMembershipUtil, meetingAccessUtil, meetingCodeUtil, liveKitService,
-        new MeetingRoomStateServiceImpl(meetingSessionRepository, meetingRecordingRepository, liveKitService,
-            new ObjectMapper()),
+        new MeetingRoomStateServiceImpl(meetingSessionRepository, meetingRecordingRepository,
+            mock(MeetingNotesRepository.class), liveKitService, new ObjectMapper()),
         meetingRoomControlService,
         new MeetingDeletionServiceImpl(meetingRepository, meetingSessionLifecycleService, meetingNotificationService),
         meetingNotificationService,

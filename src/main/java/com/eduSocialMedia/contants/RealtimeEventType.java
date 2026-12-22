@@ -17,6 +17,7 @@ public final class RealtimeEventType {
   public static final String RING_CANCELED = "RING_CANCELED";
   public static final String RING_DECLINED = "RING_DECLINED";
   public static final String RECORDING_READY = "RECORDING_READY";
+  public static final String NOTES_READY = "NOTES_READY";
 
   private RealtimeEventType() {
   }

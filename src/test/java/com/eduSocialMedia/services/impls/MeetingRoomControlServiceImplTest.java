@@ -18,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 import com.eduSocialMedia.enums.MeetingRoleEnum;
 import com.eduSocialMedia.repositories.MeetingAdmissionRepository;
 import com.eduSocialMedia.repositories.MeetingParticipantRepository;
+import com.eduSocialMedia.repositories.MeetingNotesRepository;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
@@ -38,7 +39,8 @@ class MeetingRoomControlServiceImplTest {
 
   private final LiveKitService liveKitService = mock(LiveKitService.class);
   private final MeetingRoomStateServiceImpl stateService = new MeetingRoomStateServiceImpl(
-      mock(MeetingSessionRepository.class), mock(MeetingRecordingRepository.class), liveKitService, new ObjectMapper());
+      mock(MeetingSessionRepository.class), mock(MeetingRecordingRepository.class), mock(MeetingNotesRepository.class),
+      liveKitService, new ObjectMapper());
   private final MeetingRoomControlServiceImpl controlService = new MeetingRoomControlServiceImpl(liveKitService,
       stateService, new MeetingAccessUtil(mock(MeetingParticipantRepository.class),
           mock(MeetingAdmissionRepository.class), mock(GroupMembershipUtil.class)));

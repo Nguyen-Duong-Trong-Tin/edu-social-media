@@ -37,8 +37,8 @@ cloudinary:
   api_key: ${CLOUDINARY_API_KEY}
   api_secret: ${CLOUDINARY_API_SECRET}
 
-geimini:
-  api_key: ${GEIMINI_API_KEY}
+gemini:
+  api_key: ${GEMINI_API_KEY:}
   model: ${GEMINI_MODEL:gemini-2.5-flash}
 
 edu_social_media:

@@ -30,6 +30,7 @@ import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.MeetingRoomStateService;
 import com.eduSocialMedia.services.client.ClientMeetingTranscriptService;
 import com.eduSocialMedia.utils.MeetingAccessUtil;
+import com.eduSocialMedia.utils.MeetingArchiveAccessUtil;
 import com.eduSocialMedia.utils.MeetingTimeUtil;
 import com.eduSocialMedia.utils.MeetingTranscriptLimitUtil;
 
@@ -49,6 +50,7 @@ public class ClientMeetingTranscriptServiceImpl implements ClientMeetingTranscri
   private final MeetingAttendanceRepository meetingAttendanceRepository;
   private final MeetingTranscriptSegmentRepository segmentRepository;
   private final MeetingAccessUtil meetingAccessUtil;
+  private final MeetingArchiveAccessUtil meetingArchiveAccessUtil;
   private final MeetingTimeUtil meetingTimeUtil;
   private final MeetingTranscriptLimitUtil meetingTranscriptLimitUtil;
   private final MeetingRoomStateService meetingRoomStateService;
@@ -56,13 +58,15 @@ public class ClientMeetingTranscriptServiceImpl implements ClientMeetingTranscri
   ClientMeetingTranscriptServiceImpl(MeetingRepository meetingRepository,
       MeetingSessionRepository meetingSessionRepository, MeetingAttendanceRepository meetingAttendanceRepository,
       MeetingTranscriptSegmentRepository segmentRepository, MeetingAccessUtil meetingAccessUtil,
-      MeetingTimeUtil meetingTimeUtil, MeetingTranscriptLimitUtil meetingTranscriptLimitUtil,
+      MeetingArchiveAccessUtil meetingArchiveAccessUtil, MeetingTimeUtil meetingTimeUtil,
+      MeetingTranscriptLimitUtil meetingTranscriptLimitUtil,
       MeetingRoomStateService meetingRoomStateService) {
     this.meetingRepository = meetingRepository;
     this.meetingSessionRepository = meetingSessionRepository;
     this.meetingAttendanceRepository = meetingAttendanceRepository;
     this.segmentRepository = segmentRepository;
     this.meetingAccessUtil = meetingAccessUtil;
+    this.meetingArchiveAccessUtil = meetingArchiveAccessUtil;
     this.meetingTimeUtil = meetingTimeUtil;
     this.meetingTranscriptLimitUtil = meetingTranscriptLimitUtil;
     this.meetingRoomStateService = meetingRoomStateService;
@@ -211,8 +215,7 @@ public class ClientMeetingTranscriptServiceImpl implements ClientMeetingTranscri
     if (meeting == null) {
       return ResponseDto.notFound("Meeting not found");
     }
-    if (!this.meetingAccessUtil.hasHostRights(meeting, me.getId())
-        && !this.meetingAttendanceRepository.existsBySessionIdAndUserId(sessionId, me.getId())) {
+    if (!this.meetingArchiveAccessUtil.isHostOrAttendee(meeting, sessionId, me.getId())) {
       return ResponseDto.forbidden(List.of(MeetingErrorCode.ACCESS_DENIED));
     }
     MeetingSessionEntity session = this.meetingSessionRepository.findByIdAndMeetingId(sessionId, meeting.getId())

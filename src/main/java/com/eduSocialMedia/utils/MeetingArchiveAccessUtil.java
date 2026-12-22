@@ -44,6 +44,14 @@ public class MeetingArchiveAccessUtil {
     return attended.isEmpty() ? null : attended::contains;
   }
 
+  /**
+   * For what was said in a session, which is more private than its recordings.
+   */
+  public boolean isHostOrAttendee(MeetingEntity meeting, Long sessionId, Long userId) {
+    return this.meetingAccessUtil.hasHostRights(meeting, userId)
+        || this.meetingAttendanceRepository.existsBySessionIdAndUserId(sessionId, userId);
+  }
+
   public boolean canView(MeetingEntity meeting, Long sessionId, Long userId) {
     Predicate<Long> viewable = findViewableSessions(meeting, userId);
     return viewable != null && viewable.test(sessionId);

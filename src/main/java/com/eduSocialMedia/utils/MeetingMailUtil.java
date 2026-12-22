@@ -1,6 +1,7 @@
 package com.eduSocialMedia.utils;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -54,17 +55,30 @@ public class MeetingMailUtil {
         : "<p style=\"background:#fef7e0;padding:12px;border-radius:8px\">" + escape(noteOrNull)
             + "</p>";
 
+    return page(meeting, heading, "<table style=\"border-collapse:collapse\">" + rows + "</table>\n" + note + button);
+  }
+
+  /**
+   * @param markdown the AI notes of a session
+   */
+  public String buildNotes(MeetingEntity meeting, LocalDateTime sessionStartedAt, String markdown) {
+    ZonedDateTime start = this.meetingTimeUtil.atZone(sessionStartedAt);
+    return page(meeting, "Ghi chú cuộc họp lúc " + TIME.format(start) + ", " + DATE.format(start),
+        MarkdownUtil.toMailHtml(markdown)
+            + "<p style=\"color:#5f6368;font-size:13px\">Ghi chú do AI tạo nên có thể có sai sót.</p>");
+  }
+
+  private static String page(MeetingEntity meeting, String heading, String contentHtml) {
     return """
         <!DOCTYPE html>
         <html lang="vi"><body style="margin:0;padding:24px;background:#f1f3f4;font-family:Arial,sans-serif;color:#202124">
         <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
         <p style="margin:0;color:#5f6368">%s</p>
         <h2 style="margin:8px 0 16px">%s</h2>
-        <table style="border-collapse:collapse">%s</table>
-        %s%s
+        %s
         <p style="color:#5f6368;font-size:12px;margin:24px 0 0">Thư tự động từ EduMeet.</p>
         </div></body></html>
-        """.formatted(escape(heading), escape(meeting.getTitle()), rows, note, button);
+        """.formatted(escape(heading), escape(meeting.getTitle()), contentHtml);
   }
 
   private String formatSchedule(MeetingEntity meeting) {

@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import com.eduSocialMedia.enums.MeetingRoleEnum;
+import com.eduSocialMedia.repositories.MeetingNotesRepository;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
@@ -33,14 +34,16 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
 
   private final MeetingSessionRepository meetingSessionRepository;
   private final MeetingRecordingRepository meetingRecordingRepository;
+  private final MeetingNotesRepository meetingNotesRepository;
   private final LiveKitService liveKitService;
   private final ObjectMapper objectMapper;
 
   public MeetingRoomStateServiceImpl(MeetingSessionRepository meetingSessionRepository,
-      MeetingRecordingRepository meetingRecordingRepository, LiveKitService liveKitService,
-      ObjectMapper objectMapper) {
+      MeetingRecordingRepository meetingRecordingRepository, MeetingNotesRepository meetingNotesRepository,
+      LiveKitService liveKitService, ObjectMapper objectMapper) {
     this.meetingSessionRepository = meetingSessionRepository;
     this.meetingRecordingRepository = meetingRecordingRepository;
+    this.meetingNotesRepository = meetingNotesRepository;
     this.liveKitService = liveKitService;
     this.objectMapper = objectMapper;
   }
@@ -72,7 +75,7 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     metadata.put("recording", recording);
     metadata.put("captions", Map.of("active", session.getCaptionsActive()));
     metadata.put("transcript", Map.of("active", session.isTranscriptActive()));
-    metadata.put("notes", Map.of("active", false));
+    metadata.put("notes", Map.of("active", this.meetingNotesRepository.existsBySessionId(session.getId())));
     return toJson(metadata);
   }
 

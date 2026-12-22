@@ -23,6 +23,7 @@ import com.eduSocialMedia.dtos.meetings.MeetingAttendanceResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingSessionResponseDto;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository.SessionParticipantCount;
+import com.eduSocialMedia.repositories.MeetingNotesRepository;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository.SessionRecordingCount;
 import com.eduSocialMedia.repositories.MeetingTranscriptSegmentRepository;
@@ -41,14 +42,16 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
   private final MeetingAttendanceRepository meetingAttendanceRepository;
   private final MeetingRecordingRepository meetingRecordingRepository;
   private final MeetingTranscriptSegmentRepository segmentRepository;
+  private final MeetingNotesRepository meetingNotesRepository;
   private final MeetingTimeUtil meetingTimeUtil;
 
   MeetingAttendanceReportServiceImpl(MeetingAttendanceRepository meetingAttendanceRepository,
       MeetingRecordingRepository meetingRecordingRepository, MeetingTranscriptSegmentRepository segmentRepository,
-      MeetingTimeUtil meetingTimeUtil) {
+      MeetingNotesRepository meetingNotesRepository, MeetingTimeUtil meetingTimeUtil) {
     this.meetingAttendanceRepository = meetingAttendanceRepository;
     this.meetingRecordingRepository = meetingRecordingRepository;
     this.segmentRepository = segmentRepository;
+    this.meetingNotesRepository = meetingNotesRepository;
     this.meetingTimeUtil = meetingTimeUtil;
   }
 
@@ -62,6 +65,7 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
     Map<Long, Integer> recordingCounts = this.meetingRecordingRepository.countRecordings(sessionIds).stream()
         .collect(Collectors.toMap(SessionRecordingCount::getSessionId, SessionRecordingCount::getRecordingCount));
     Set<Long> withTranscript = this.segmentRepository.findSessionIds(sessionIds);
+    Set<Long> withNotes = this.meetingNotesRepository.findSessionIds(sessionIds);
     LocalDateTime now = this.meetingTimeUtil.now();
 
     return sessions.stream().map(session -> {
@@ -79,6 +83,7 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
           .participantCount(participantCounts.getOrDefault(session.getId(), 0))
           .recordingCount(recordingCounts.getOrDefault(session.getId(), 0))
           .hasTranscript(withTranscript.contains(session.getId()))
+          .hasNotes(withNotes.contains(session.getId()))
           .build();
     }).toList();
   }

@@ -97,6 +97,12 @@ public class StorageServiceImpl implements StorageService {
     });
   }
 
+  @Override
+  public byte[] read(String key) {
+    return call("read", key,
+        () -> this.s3Client.getObjectAsBytes(request -> request.bucket(this.bucket).key(key)).asByteArray());
+  }
+
   private static <T> T call(String action, String key, Supplier<T> request) {
     try {
       return request.get();

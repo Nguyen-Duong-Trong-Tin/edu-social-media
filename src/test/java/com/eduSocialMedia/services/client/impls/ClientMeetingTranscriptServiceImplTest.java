@@ -34,7 +34,9 @@ import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.MeetingTranscriptSegmentEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.MeetingRoomStateService;
+import com.eduSocialMedia.utils.GroupMembershipUtil;
 import com.eduSocialMedia.utils.MeetingAccessUtil;
+import com.eduSocialMedia.utils.MeetingArchiveAccessUtil;
 import com.eduSocialMedia.utils.MeetingTimeUtil;
 import com.eduSocialMedia.utils.MeetingTranscriptLimitUtil;
 
@@ -51,7 +53,8 @@ class ClientMeetingTranscriptServiceImplTest {
   private final MeetingTimeUtil timeUtil = spy(new MeetingTimeUtil("Asia/Ho_Chi_Minh"));
   private final MeetingRoomStateService roomStateService = mock(MeetingRoomStateService.class);
   private final ClientMeetingTranscriptServiceImpl service = new ClientMeetingTranscriptServiceImpl(
-      meetingRepository, sessionRepository, attendanceRepository, segmentRepository, accessUtil, timeUtil,
+      meetingRepository, sessionRepository, attendanceRepository, segmentRepository, accessUtil,
+      new MeetingArchiveAccessUtil(accessUtil, mock(GroupMembershipUtil.class), attendanceRepository), timeUtil,
       new MeetingTranscriptLimitUtil(), roomStateService);
 
   private final UserEntity host = UserEntity.builder().id(1L).fullName("Cô Ánh").build();

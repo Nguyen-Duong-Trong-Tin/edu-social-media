@@ -24,4 +24,9 @@ public interface StorageService {
   void delete(String key);
 
   boolean exists(String key);
+
+  /**
+   * The whole file, held in memory.
+   */
+  byte[] read(String key);
 }

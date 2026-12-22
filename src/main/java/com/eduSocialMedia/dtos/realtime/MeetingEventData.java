@@ -41,4 +41,7 @@ public final class MeetingEventData {
 
   public record RecordingReady(Long recordingId, Long sessionId, String title, Integer durationSeconds) {
   }
+
+  public record NotesReady(Long sessionId, String title) {
+  }
 }

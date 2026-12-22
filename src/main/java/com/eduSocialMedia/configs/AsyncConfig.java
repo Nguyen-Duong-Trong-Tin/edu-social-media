@@ -24,4 +24,16 @@ public class AsyncConfig {
     executor.setAwaitTerminationSeconds(20);
     return executor;
   }
+
+  // Few threads: each may hold the sound of a whole meeting in memory
+  @Bean
+  ThreadPoolTaskExecutor notesExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setThreadNamePrefix("notes-");
+    executor.setCorePoolSize(2);
+    executor.setMaxPoolSize(2);
+    executor.setQueueCapacity(1_000);
+    executor.setRejectedExecutionHandler((task, pool) -> log.warn("Too many notes to make, some have to wait"));
+    return executor;
+  }
 }

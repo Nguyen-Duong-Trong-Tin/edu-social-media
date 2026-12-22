@@ -43,6 +43,8 @@ public interface MeetingRecordingRepository extends JpaRepository<MeetingRecordi
   @Query("select r from MeetingRecordingEntity r where r.status in (STARTING, RECORDING)")
   List<MeetingRecordingEntity> findAllUnfinished();
 
+  List<MeetingRecordingEntity> findAllBySessionIdAndIsDeletedFalse(Long sessionId);
+
   Optional<MeetingRecordingEntity> findFirstBySessionIdAndStatusIn(Long sessionId,
       Collection<MeetingRecordingStatusEnum> statuses);
 

@@ -26,4 +26,6 @@ public class MeetingSessionResponseDto {
   private Integer participantCount;
   private Integer recordingCount;
   private Boolean hasTranscript;
+  // Also while they are being made, or when that failed
+  private Boolean hasNotes;
 }
