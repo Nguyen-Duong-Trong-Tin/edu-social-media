@@ -52,6 +52,7 @@ import com.eduSocialMedia.repositories.entities.MeetingParticipantEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingNotificationService;
 import com.eduSocialMedia.services.MeetingRoomControlService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.services.impls.MeetingRoomStateServiceImpl;
@@ -96,6 +97,8 @@ class ClientMeetingServiceImplTest {
   @Mock
   private MeetingRoomControlService meetingRoomControlService;
   @Mock
+  private MeetingNotificationService meetingNotificationService;
+  @Mock
   private MeetingSessionLifecycleService meetingSessionLifecycleService;
 
   private ClientMeetingServiceImpl meetingService;
@@ -108,7 +111,8 @@ class ClientMeetingServiceImplTest {
         meetingSessionRepository, meetingAdmissionRepository, groupRepository, userRepository, groupMembershipUtil,
         meetingAccessUtil, meetingCodeUtil, liveKitService,
         new MeetingRoomStateServiceImpl(meetingSessionRepository, liveKitService, new ObjectMapper()),
-        meetingRoomControlService, meetingSessionLifecycleService, new MeetingTimeUtil(TIMEZONE));
+        meetingRoomControlService, meetingSessionLifecycleService, meetingNotificationService,
+        new MeetingTimeUtil(TIMEZONE));
 
     lenient().when(meetingCodeUtil.generateUniqueCode()).thenReturn(CODE);
     lenient().when(meetingRepository.save(any())).thenAnswer(call -> call.getArgument(0));
@@ -303,6 +307,27 @@ class ClientMeetingServiceImplTest {
 
     meetingService.update(CODE, MeetingUpdateDto.builder().allowMicrophone(false).build(), me);
     verify(meetingRoomControlService).applyPublishSettings(meeting, ROOM);
+  }
+
+  @Test
+  void onlyTitleAndScheduleChangesAreSentToInvitees() {
+    MeetingEntity meeting = givenMeeting(false);
+    meeting.setReminderSentAt(now());
+    lenient().when(meetingAccessUtil.hasHostRights(meeting, 3L)).thenReturn(true);
+
+    meetingService.update(CODE, MeetingUpdateDto.builder().title("Cũ").allowChat(false).build(), me);
+    verifyNoInteractions(meetingNotificationService);
+    assertThat(meeting.getIcsSequence()).isZero();
+
+    meetingService.update(CODE, MeetingUpdateDto.builder().title("Mới").build(), me);
+    verify(meetingNotificationService).sendUpdate(meeting);
+    assertThat(meeting.getIcsSequence()).isEqualTo(1);
+    assertThat(meeting.getReminderSentAt()).isNotNull();
+
+    meetingService.update(CODE, MeetingUpdateDto.builder().scheduledStartAt(now().plusDays(1))
+        .scheduledEndAt(now().plusDays(2)).build(), me);
+    assertThat(meeting.getIcsSequence()).isEqualTo(2);
+    assertThat(meeting.getReminderSentAt()).isNull();
   }
 
   private MeetingEntity givenMeeting(boolean live) {

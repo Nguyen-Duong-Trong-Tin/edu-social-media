@@ -40,6 +40,7 @@ import com.eduSocialMedia.repositories.entities.MeetingParticipantEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingNotificationService;
 import com.eduSocialMedia.services.MeetingRoomControlService;
 import com.eduSocialMedia.services.MeetingRoomStateService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
@@ -75,6 +76,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
   private final MeetingRoomStateService meetingRoomStateService;
   private final MeetingRoomControlService meetingRoomControlService;
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
+  private final MeetingNotificationService meetingNotificationService;
   private final MeetingTimeUtil meetingTimeUtil;
 
   ClientMeetingServiceImpl(MeetingConverter meetingConverter, MeetingRepository meetingRepository,
@@ -83,7 +85,8 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       UserRepository userRepository, GroupMembershipUtil groupMembershipUtil, MeetingAccessUtil meetingAccessUtil,
       MeetingCodeUtil meetingCodeUtil, LiveKitService liveKitService,
       MeetingRoomStateService meetingRoomStateService, MeetingRoomControlService meetingRoomControlService,
-      MeetingSessionLifecycleService meetingSessionLifecycleService, MeetingTimeUtil meetingTimeUtil) {
+      MeetingSessionLifecycleService meetingSessionLifecycleService,
+      MeetingNotificationService meetingNotificationService, MeetingTimeUtil meetingTimeUtil) {
     this.meetingConverter = meetingConverter;
     this.meetingRepository = meetingRepository;
     this.meetingParticipantRepository = meetingParticipantRepository;
@@ -98,6 +101,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     this.meetingRoomStateService = meetingRoomStateService;
     this.meetingRoomControlService = meetingRoomControlService;
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
+    this.meetingNotificationService = meetingNotificationService;
     this.meetingTimeUtil = meetingTimeUtil;
   }
 
@@ -133,8 +137,12 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     meeting = this.meetingRepository.save(meeting);
 
     saveParticipant(meeting, me, MeetingParticipantRoleEnum.HOST);
-    for (UserEntity invitee : findInvitees(createDto.getInviteeIds(), me)) {
+    List<UserEntity> invitees = findInvitees(createDto.getInviteeIds(), me);
+    for (UserEntity invitee : invitees) {
       saveParticipant(meeting, invitee, MeetingParticipantRoleEnum.INVITEE);
+    }
+    if (meeting.getScheduledStartAt() != null) {
+      this.meetingNotificationService.sendInvitations(meeting, invitees, List.of(), me);
     }
 
     return ResponseDto.created(this.meetingConverter.toMeetingResponseDto(meeting, null));
@@ -210,7 +218,19 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       return ResponseDto.badRequest(List.of(scheduleError));
     }
 
+    String oldTitle = meeting.getTitle();
+    LocalDateTime oldStart = meeting.getScheduledStartAt();
+    LocalDateTime oldEnd = meeting.getScheduledEndAt();
     this.meetingConverter.copyToMeetingEntity(updateDto, meeting);
+    boolean startChanged = !Objects.equals(oldStart, meeting.getScheduledStartAt());
+    boolean invitationChanged = startChanged || !Objects.equals(oldEnd, meeting.getScheduledEndAt())
+        || !oldTitle.equals(meeting.getTitle());
+    if (startChanged) {
+      meeting.setReminderSentAt(null);
+    }
+    if (invitationChanged) {
+      meeting.setIcsSequence(meeting.getIcsSequence() + 1);
+    }
     this.meetingRepository.save(meeting);
     // Read again for the new updatedAt: what save returns has no host and group loaded
     meeting = this.meetingRepository.findByCodeAndIsDeletedFalse(code).orElse(null);
@@ -218,6 +238,9 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
       return meetingNotFound();
     }
 
+    if (invitationChanged) {
+      this.meetingNotificationService.sendUpdate(meeting);
+    }
     MeetingSessionEntity session = findActiveSession(meeting);
     if (session != null) {
       this.meetingRoomStateService.pushRoomMetadata(meeting);
@@ -243,7 +266,9 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
 
     this.meetingSessionLifecycleService.endActiveSession(meeting);
     meeting.setIsDeleted(true);
+    meeting.setIcsSequence(meeting.getIcsSequence() + 1);
     this.meetingRepository.save(meeting);
+    this.meetingNotificationService.sendCancellation(meeting);
 
     return ResponseDto.success(null);
   }

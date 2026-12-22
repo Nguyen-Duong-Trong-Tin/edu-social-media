@@ -50,10 +50,14 @@ public class MeetingConverter {
     return entity;
   }
 
+  public String joinUrlOf(MeetingEntity entity) {
+    return this.frontendBaseUrl + "/meet/" + entity.getCode();
+  }
+
   private <T extends MeetingResponseDto> T fill(T responseDto, MeetingEntity entity,
       MeetingSessionEntity activeSessionOrNull) {
     this.modelMapper.map(entity, responseDto);
-    responseDto.setJoinUrl(this.frontendBaseUrl + "/meet/" + entity.getCode());
+    responseDto.setJoinUrl(joinUrlOf(entity));
 
     GroupEntity group = entity.getGroup();
     if (group != null) {

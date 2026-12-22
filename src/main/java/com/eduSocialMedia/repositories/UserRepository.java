@@ -1,5 +1,6 @@
 package com.eduSocialMedia.repositories;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,12 @@ public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpec
   Optional<UserEntity> findByEmail(String email);
 
   Optional<UserEntity> findByEmailAndIsDeletedFalseAndIsActiveTrue(String email);
+
+  /**
+   * The emails must be lower-cased. Also finds deleted and inactive users.
+   */
+  @Query("select u from UserEntity u where lower(u.email) in :emails")
+  List<UserEntity> findAllByLowerCaseEmails(@Param("emails") Collection<String> emails);
 
   Optional<UserEntity> findBySlug(String slug);
 

@@ -11,6 +11,11 @@ public final class RealtimeEventType {
   public static final String JOIN_REQUEST_RESOLVED = "JOIN_REQUEST_RESOLVED";
   public static final String JOIN_REQUEST_APPROVED = "JOIN_REQUEST_APPROVED";
   public static final String JOIN_REQUEST_DENIED = "JOIN_REQUEST_DENIED";
+  public static final String MEETING_INVITED = "MEETING_INVITED";
+  public static final String MEETING_REMINDER = "MEETING_REMINDER";
+  public static final String RING = "RING";
+  public static final String RING_CANCELED = "RING_CANCELED";
+  public static final String RING_DECLINED = "RING_DECLINED";
 
   private RealtimeEventType() {
   }

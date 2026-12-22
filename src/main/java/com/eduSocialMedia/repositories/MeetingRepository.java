@@ -1,5 +1,7 @@
 package com.eduSocialMedia.repositories;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -8,6 +10,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.eduSocialMedia.repositories.customs.MeetingRepositoryCustom;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
@@ -25,4 +30,15 @@ public interface MeetingRepository extends JpaRepository<MeetingEntity, Long>, J
   Optional<MeetingEntity> findByIdAndIsDeletedFalse(Long id);
 
   boolean existsByCode(String code);
+
+  @EntityGraph(attributePaths = { "host", "group" })
+  List<MeetingEntity> findAllByIsDeletedFalseAndReminderSentAtIsNullAndScheduledStartAtBetween(LocalDateTime from,
+      LocalDateTime to);
+
+  /**
+   * 1 for the caller that gets to send the reminder, 0 when it was already sent.
+   */
+  @Modifying
+  @Query("update MeetingEntity m set m.reminderSentAt = :now where m.id = :id and m.reminderSentAt is null")
+  int markReminderSent(@Param("id") Long id, @Param("now") LocalDateTime now);
 }

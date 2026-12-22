@@ -3,6 +3,7 @@ package com.eduSocialMedia.utils;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,10 @@ public class MeetingTimeUtil {
 
   public MeetingTimeUtil(@Value("${meeting.timezone}") String timezone) {
     this.timezone = ZoneId.of(timezone);
+  }
+
+  public ZonedDateTime atZone(LocalDateTime time) {
+    return time.atZone(this.timezone);
   }
 
   public LocalDateTime now() {

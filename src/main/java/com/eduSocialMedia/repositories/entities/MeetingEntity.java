@@ -84,6 +84,15 @@ public class MeetingEntity extends BaseEntity {
   @Builder.Default
   private Boolean allowCamera = true;
 
+  // SEQUENCE of the calendar file: goes up with every change invitees are told about
+  @Column(name = "ics_sequence", nullable = false)
+  @Builder.Default
+  private Integer icsSequence = 0;
+
+  // Null until the reminder for the current start is sent
+  @Column(name = "reminder_sent_at")
+  private LocalDateTime reminderSentAt;
+
   @Column(name = "is_deleted", nullable = false)
   @Builder.Default
   private Boolean isDeleted = false;

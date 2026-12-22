@@ -10,6 +10,7 @@ public final class MeetingErrorCode {
   public static final String MEETING_NOT_LIVE = "MEETING_NOT_LIVE";
   public static final String TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS";
   public static final String PARTICIPANT_NOT_IN_ROOM = "PARTICIPANT_NOT_IN_ROOM";
+  public static final String NOT_IN_MEETING = "NOT_IN_MEETING";
   public static final String NOT_HOST = "NOT_HOST";
   public static final String NOT_GROUP_MANAGER = "NOT_GROUP_MANAGER";
 

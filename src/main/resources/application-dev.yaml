@@ -20,6 +20,10 @@ spring:
           auth: true
           starttls:
             enable: true
+          # Milliseconds. The defaults wait forever
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
 
 jwt:
   issuer: ${JWT_ISSUER}
