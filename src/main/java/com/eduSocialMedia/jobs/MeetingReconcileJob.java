@@ -13,6 +13,7 @@ import com.eduSocialMedia.exceptions.LiveKitException;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingRecordingService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.utils.MeetingTimeUtil;
 
@@ -20,7 +21,8 @@ import livekit.LivekitModels.Room;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Repairs what lost webhooks leave behind: sessions whose room is gone and attendances never closed.
+ * Repairs what lost webhooks leave behind: sessions whose room is gone, attendances never closed and recordings that
+ * look like they are still running.
  */
 @Slf4j
 @Component
@@ -31,14 +33,17 @@ public class MeetingReconcileJob {
 
   private final MeetingSessionRepository meetingSessionRepository;
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
+  private final MeetingRecordingService meetingRecordingService;
   private final LiveKitService liveKitService;
   private final MeetingTimeUtil meetingTimeUtil;
 
   MeetingReconcileJob(MeetingSessionRepository meetingSessionRepository,
-      MeetingSessionLifecycleService meetingSessionLifecycleService, LiveKitService liveKitService,
+      MeetingSessionLifecycleService meetingSessionLifecycleService,
+      MeetingRecordingService meetingRecordingService, LiveKitService liveKitService,
       MeetingTimeUtil meetingTimeUtil) {
     this.meetingSessionRepository = meetingSessionRepository;
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
+    this.meetingRecordingService = meetingRecordingService;
     this.liveKitService = liveKitService;
     this.meetingTimeUtil = meetingTimeUtil;
   }
@@ -47,8 +52,9 @@ public class MeetingReconcileJob {
   public void run() {
     try {
       endSessionsWithoutRoom();
+      this.meetingRecordingService.refreshUnfinished();
     } catch (LiveKitException ex) {
-      log.warn("Skipped checking the running meeting sessions: {}", ex.getMessage());
+      log.warn("Skipped checking the running meeting sessions and recordings: {}", ex.getMessage());
     }
     this.meetingSessionLifecycleService.closeLeftoverAttendances();
   }

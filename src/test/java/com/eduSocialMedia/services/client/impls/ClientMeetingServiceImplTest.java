@@ -46,6 +46,7 @@ import com.eduSocialMedia.exceptions.LiveKitException;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.MeetingAdmissionRepository;
 import com.eduSocialMedia.repositories.MeetingParticipantRepository;
+import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.UserRepository;
@@ -85,6 +86,8 @@ class ClientMeetingServiceImplTest {
   @Mock
   private MeetingAdmissionRepository meetingAdmissionRepository;
   @Mock
+  private MeetingRecordingRepository meetingRecordingRepository;
+  @Mock
   private GroupRepository groupRepository;
   @Mock
   private UserRepository userRepository;
@@ -111,9 +114,10 @@ class ClientMeetingServiceImplTest {
     MeetingConverter converter = new MeetingConverter(new ModelMapperConfig().modelMapper(),
         "http://localhost:5173/");
     this.meetingService = new ClientMeetingServiceImpl(converter, meetingRepository, meetingParticipantRepository,
-        meetingSessionRepository, meetingAdmissionRepository, groupRepository, userRepository, groupMembershipUtil,
-        meetingAccessUtil, meetingCodeUtil, liveKitService,
-        new MeetingRoomStateServiceImpl(meetingSessionRepository, liveKitService, new ObjectMapper()),
+        meetingSessionRepository, meetingAdmissionRepository, meetingRecordingRepository, groupRepository,
+        userRepository, groupMembershipUtil, meetingAccessUtil, meetingCodeUtil, liveKitService,
+        new MeetingRoomStateServiceImpl(meetingSessionRepository, meetingRecordingRepository, liveKitService,
+            new ObjectMapper()),
         meetingRoomControlService, meetingSessionLifecycleService, meetingNotificationService,
         new MeetingTimeUtil(TIMEZONE), mock(PlatformTransactionManager.class));
 

@@ -6,8 +6,10 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import com.eduSocialMedia.enums.MeetingRoleEnum;
+import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingEntity;
+import com.eduSocialMedia.repositories.entities.MeetingRecordingEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
@@ -30,12 +32,15 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
   private static final String HAND_RAISED_AT = "handRaisedAt";
 
   private final MeetingSessionRepository meetingSessionRepository;
+  private final MeetingRecordingRepository meetingRecordingRepository;
   private final LiveKitService liveKitService;
   private final ObjectMapper objectMapper;
 
-  public MeetingRoomStateServiceImpl(MeetingSessionRepository meetingSessionRepository, LiveKitService liveKitService,
+  public MeetingRoomStateServiceImpl(MeetingSessionRepository meetingSessionRepository,
+      MeetingRecordingRepository meetingRecordingRepository, LiveKitService liveKitService,
       ObjectMapper objectMapper) {
     this.meetingSessionRepository = meetingSessionRepository;
+    this.meetingRecordingRepository = meetingRecordingRepository;
     this.liveKitService = liveKitService;
     this.objectMapper = objectMapper;
   }
@@ -51,10 +56,12 @@ public class MeetingRoomStateServiceImpl implements MeetingRoomStateService {
     settings.put("allowCamera", meeting.getAllowCamera());
     settings.put("muteOnEntry", meeting.getMuteOnEntry());
 
+    MeetingRecordingEntity running = this.meetingRecordingRepository.findRunning(session.getId()).orElse(null);
+    UserEntity startedBy = running == null ? null : running.getStartedBy();
     Map<String, Object> recording = new LinkedHashMap<>();
-    recording.put("active", false);
-    recording.put("recordingId", null);
-    recording.put("startedByName", null);
+    recording.put("active", running != null);
+    recording.put("recordingId", running == null ? null : running.getId());
+    recording.put("startedByName", startedBy == null ? null : startedBy.getFullName());
 
     Map<String, Object> metadata = new LinkedHashMap<>();
     metadata.put("meetingId", meeting.getId());

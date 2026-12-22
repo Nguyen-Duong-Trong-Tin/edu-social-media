@@ -3,6 +3,7 @@ package com.eduSocialMedia.repositories;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,10 @@ public interface MeetingAttendanceRepository extends JpaRepository<MeetingAttend
   List<MeetingAttendanceEntity> findAllBySessionIdAndLeftAtIsNull(Long sessionId);
 
   boolean existsBySessionIdAndUserId(Long sessionId, Long userId);
+
+  @Query("select distinct a.session.id from MeetingAttendanceEntity a"
+      + " where a.meeting.id = :meetingId and a.user.id = :userId")
+  Set<Long> findSessionIds(@Param("meetingId") Long meetingId, @Param("userId") Long userId);
 
   /**
    * Attendances still open although their session has ended.

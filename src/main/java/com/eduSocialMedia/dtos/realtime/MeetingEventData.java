@@ -38,4 +38,7 @@ public final class MeetingEventData {
 
   public record RingDeclined(Long userId, String fullName) {
   }
+
+  public record RecordingReady(Long recordingId, Long sessionId, String title, Integer durationSeconds) {
+  }
 }

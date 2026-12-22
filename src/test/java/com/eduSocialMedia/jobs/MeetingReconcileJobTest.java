@@ -16,6 +16,7 @@ import com.eduSocialMedia.exceptions.LiveKitException;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingRecordingService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.utils.MeetingTimeUtil;
 
@@ -28,8 +29,9 @@ class MeetingReconcileJobTest {
   private final MeetingSessionLifecycleService lifecycleService = mock(MeetingSessionLifecycleService.class);
   private final LiveKitService liveKitService = mock(LiveKitService.class);
   private final MeetingTimeUtil timeUtil = mock(MeetingTimeUtil.class);
-  private final MeetingReconcileJob job = new MeetingReconcileJob(sessionRepository, lifecycleService, liveKitService,
-      timeUtil);
+  private final MeetingRecordingService recordingService = mock(MeetingRecordingService.class);
+  private final MeetingReconcileJob job = new MeetingReconcileJob(sessionRepository, lifecycleService,
+      recordingService, liveKitService, timeUtil);
 
   private final MeetingSessionEntity alive = session("alive", 10);
   private final MeetingSessionEntity gone = session("gone", 10);
@@ -51,6 +53,7 @@ class MeetingReconcileJobTest {
     verify(lifecycleService, never()).endSession(alive, NOW);
     verify(lifecycleService, never()).endSession(young, NOW);
     verify(lifecycleService).closeLeftoverAttendances();
+    verify(recordingService).refreshUnfinished();
   }
 
   @Test

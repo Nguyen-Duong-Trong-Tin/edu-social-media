@@ -32,6 +32,7 @@ import com.eduSocialMedia.exceptions.LiveKitException;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.MeetingAdmissionRepository;
 import com.eduSocialMedia.repositories.MeetingParticipantRepository;
+import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.MeetingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.UserRepository;
@@ -69,6 +70,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
   private final MeetingParticipantRepository meetingParticipantRepository;
   private final MeetingSessionRepository meetingSessionRepository;
   private final MeetingAdmissionRepository meetingAdmissionRepository;
+  private final MeetingRecordingRepository meetingRecordingRepository;
   private final GroupRepository groupRepository;
   private final UserRepository userRepository;
   private final GroupMembershipUtil groupMembershipUtil;
@@ -90,7 +92,8 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
 
   ClientMeetingServiceImpl(MeetingConverter meetingConverter, MeetingRepository meetingRepository,
       MeetingParticipantRepository meetingParticipantRepository, MeetingSessionRepository meetingSessionRepository,
-      MeetingAdmissionRepository meetingAdmissionRepository, GroupRepository groupRepository,
+      MeetingAdmissionRepository meetingAdmissionRepository,
+      MeetingRecordingRepository meetingRecordingRepository, GroupRepository groupRepository,
       UserRepository userRepository, GroupMembershipUtil groupMembershipUtil, MeetingAccessUtil meetingAccessUtil,
       MeetingCodeUtil meetingCodeUtil, LiveKitService liveKitService,
       MeetingRoomStateService meetingRoomStateService, MeetingRoomControlService meetingRoomControlService,
@@ -102,6 +105,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     this.meetingParticipantRepository = meetingParticipantRepository;
     this.meetingSessionRepository = meetingSessionRepository;
     this.meetingAdmissionRepository = meetingAdmissionRepository;
+    this.meetingRecordingRepository = meetingRecordingRepository;
     this.groupRepository = groupRepository;
     this.userRepository = userRepository;
     this.groupMembershipUtil = groupMembershipUtil;
@@ -197,7 +201,8 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
     MeetingDetailResponseDto responseDto = this.meetingConverter.toMeetingDetailResponseDto(meeting, session);
     responseDto.setMyRole(this.meetingAccessUtil.resolveRole(meeting, me.getId()));
     responseDto.setJoinMode(this.meetingAccessUtil.resolveJoinMode(meeting, me.getId(), session));
-    responseDto.setRecordingActive(false);
+    responseDto.setRecordingActive(session != null
+        && this.meetingRecordingRepository.findRunning(session.getId()).isPresent());
     if (session != null) {
       responseDto.setMyAdmissionStatus(this.meetingAdmissionRepository
           .findBySessionIdAndUserId(session.getId(), me.getId())

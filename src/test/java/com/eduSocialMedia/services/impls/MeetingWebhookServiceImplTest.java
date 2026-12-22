@@ -31,6 +31,7 @@ import com.eduSocialMedia.repositories.entities.MeetingEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.LiveKitService;
+import com.eduSocialMedia.services.MeetingRecordingService;
 import com.eduSocialMedia.utils.MeetingTimeUtil;
 
 import livekit.LivekitModels.ParticipantInfo;
@@ -48,6 +49,7 @@ class MeetingWebhookServiceImplTest {
 
   private final MeetingSessionRepository sessionRepository = mock(MeetingSessionRepository.class);
   private final MeetingAttendanceRepository attendanceRepository = mock(MeetingAttendanceRepository.class);
+  private final MeetingRecordingService recordingService = mock(MeetingRecordingService.class);
   private final UserRepository userRepository = mock(UserRepository.class);
   private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
   private final MeetingSessionEntity session = MeetingSessionEntity.builder().id(44L).livekitRoom(ROOM)
@@ -62,6 +64,7 @@ class MeetingWebhookServiceImplTest {
     this.webhookService = new MeetingWebhookServiceImpl(sessionRepository, attendanceRepository, userRepository,
         new MeetingSessionLifecycleServiceImpl(sessionRepository, attendanceRepository, mock(LiveKitService.class),
             timeUtil, eventPublisher, mock(PlatformTransactionManager.class)),
+        recordingService,
         timeUtil, eventPublisher);
 
     lenient().when(sessionRepository.findByLivekitRoom(ROOM)).thenReturn(Optional.of(session));

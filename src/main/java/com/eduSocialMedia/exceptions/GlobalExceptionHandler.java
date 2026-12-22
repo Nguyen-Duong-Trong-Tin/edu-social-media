@@ -41,4 +41,10 @@ public class GlobalExceptionHandler {
     log.warn("{}", ex.getMessage());
     return ResponseDto.serviceUnavailable(List.of("LIVEKIT_UNAVAILABLE"));
   }
+
+  @ExceptionHandler(StorageException.class)
+  public ResponseEntity<ResponseDto<Object>> handleStorage(StorageException ex) {
+    log.warn("{}", ex.getMessage());
+    return ResponseDto.serviceUnavailable(List.of("STORAGE_UNAVAILABLE"));
+  }
 }

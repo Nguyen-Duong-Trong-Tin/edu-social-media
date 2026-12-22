@@ -17,6 +17,8 @@ import com.eduSocialMedia.dtos.meetings.MeetingAttendanceResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingSessionResponseDto;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository.SessionParticipantCount;
+import com.eduSocialMedia.repositories.MeetingRecordingRepository;
+import com.eduSocialMedia.repositories.MeetingRecordingRepository.SessionRecordingCount;
 import com.eduSocialMedia.repositories.entities.MeetingAttendanceEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
@@ -29,20 +31,25 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
   private static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
   private final MeetingAttendanceRepository meetingAttendanceRepository;
+  private final MeetingRecordingRepository meetingRecordingRepository;
   private final MeetingTimeUtil meetingTimeUtil;
 
   MeetingAttendanceReportServiceImpl(MeetingAttendanceRepository meetingAttendanceRepository,
-      MeetingTimeUtil meetingTimeUtil) {
+      MeetingRecordingRepository meetingRecordingRepository, MeetingTimeUtil meetingTimeUtil) {
     this.meetingAttendanceRepository = meetingAttendanceRepository;
+    this.meetingRecordingRepository = meetingRecordingRepository;
     this.meetingTimeUtil = meetingTimeUtil;
   }
 
   @Override
   public List<MeetingSessionResponseDto> toSessionDtos(List<MeetingSessionEntity> sessions) {
+    List<Long> sessionIds = sessions.stream().map(MeetingSessionEntity::getId).toList();
     Map<Long, Integer> participantCounts = this.meetingAttendanceRepository
-        .countParticipants(sessions.stream().map(MeetingSessionEntity::getId).toList()).stream()
+        .countParticipants(sessionIds).stream()
         .collect(Collectors.toMap(SessionParticipantCount::getSessionId,
             SessionParticipantCount::getParticipantCount));
+    Map<Long, Integer> recordingCounts = this.meetingRecordingRepository.countRecordings(sessionIds).stream()
+        .collect(Collectors.toMap(SessionRecordingCount::getSessionId, SessionRecordingCount::getRecordingCount));
     LocalDateTime now = this.meetingTimeUtil.now();
 
     return sessions.stream().map(session -> {
@@ -58,7 +65,7 @@ public class MeetingAttendanceReportServiceImpl implements MeetingAttendanceRepo
           .startedById(startedBy == null ? null : startedBy.getId())
           .startedByName(startedBy == null ? null : startedBy.getFullName())
           .participantCount(participantCounts.getOrDefault(session.getId(), 0))
-          .recordingCount(0)
+          .recordingCount(recordingCounts.getOrDefault(session.getId(), 0))
           .build();
     }).toList();
   }

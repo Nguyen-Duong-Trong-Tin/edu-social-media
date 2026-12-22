@@ -32,7 +32,13 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
+import io.livekit.server.EgressServiceClient;
 import io.livekit.server.RoomServiceClient;
+import livekit.LivekitEgress.EgressInfo;
+import livekit.LivekitEgress.EncodedFileOutput;
+import livekit.LivekitEgress.EncodedFileType;
+import livekit.LivekitEgress.EncodingOptionsPreset;
+import livekit.LivekitEgress.S3Upload;
 import livekit.LivekitModels;
 import livekit.LivekitModels.TrackSource;
 import okhttp3.MediaType;
@@ -47,14 +53,18 @@ class LiveKitServiceImplTest {
   private static final String ROOM = "abc-defg-hij-k3x9q2";
   private static final String IDENTITY = "user-7";
 
+  private static final S3Upload UPLOAD = S3Upload.newBuilder().setEndpoint("http://minio:9000").setBucket("b").build();
+
   private RoomServiceClient roomServiceClient;
+  private EgressServiceClient egressServiceClient;
   private LiveKitServiceImpl liveKitService;
 
   @BeforeEach
   void setUp() {
     roomServiceClient = mock(RoomServiceClient.class);
-    liveKitService = new LiveKitServiceImpl(roomServiceClient, "ws://localhost:7880", API_KEY, API_SECRET, 300, 120,
-        100);
+    egressServiceClient = mock(EgressServiceClient.class);
+    liveKitService = new LiveKitServiceImpl(roomServiceClient, egressServiceClient, UPLOAD, "ws://localhost:7880",
+        API_KEY, API_SECRET, 300, 120, 100);
   }
 
   @Test
@@ -213,6 +223,40 @@ class LiveKitServiceImplTest {
     when(roomServiceClient.listRooms(List.of(ROOM))).thenReturn(lookup);
 
     assertDoesNotThrow(() -> liveKitService.sendData(ROOM, "chat", "{}", List.of()));
+  }
+
+  @Test
+  void recordsTheSpeakerLayoutToTheStorageSeenByTheRecorder() throws IOException {
+    Call<EgressInfo> call = respond(Response.success(EgressInfo.newBuilder().setEgressId("EG_1").build()));
+    when(egressServiceClient.startRoomCompositeEgress(any(), any(EncodedFileOutput.class), any(), any()))
+        .thenReturn(call);
+
+    assertEquals("EG_1", liveKitService.startRoomCompositeMp4(ROOM, "recordings/a.mp4").getEgressId());
+
+    ArgumentCaptor<EncodedFileOutput> file = ArgumentCaptor.forClass(EncodedFileOutput.class);
+    verify(egressServiceClient).startRoomCompositeEgress(eq(ROOM), file.capture(), eq("speaker"),
+        eq(EncodingOptionsPreset.H264_720P_30));
+    assertEquals(EncodedFileType.MP4, file.getValue().getFileType());
+    assertEquals("recordings/a.mp4", file.getValue().getFilepath());
+    assertEquals(UPLOAD, file.getValue().getS3());
+  }
+
+  @Test
+  void recordingARoomThatIsGoneFails() throws IOException {
+    Call<EgressInfo> call = respond(notFound("requested room does not exist"));
+    when(egressServiceClient.startRoomCompositeEgress(any(), any(EncodedFileOutput.class), any(), any()))
+        .thenReturn(call);
+
+    assertThrows(LiveKitException.class, () -> liveKitService.startRoomCompositeMp4(ROOM, "a.mp4"));
+  }
+
+  @Test
+  void stoppingARecordingThatHasStoppedDoesNothing() throws IOException {
+    Call<EgressInfo> call = respond(
+        error(412, "{\"code\":\"failed_precondition\",\"msg\":\"egress with status EGRESS_COMPLETE cannot be stopped\"}"));
+    when(egressServiceClient.stopEgress("EG_1")).thenReturn(call);
+
+    assertDoesNotThrow(() -> liveKitService.stopEgress("EG_1"));
   }
 
   @Test

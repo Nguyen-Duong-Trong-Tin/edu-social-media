@@ -12,6 +12,7 @@ import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.MeetingAttendanceEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
+import com.eduSocialMedia.services.MeetingRecordingService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
 import com.eduSocialMedia.services.MeetingWebhookService;
 import com.eduSocialMedia.utils.LiveKitIdentityUtil;
@@ -28,17 +29,20 @@ public class MeetingWebhookServiceImpl implements MeetingWebhookService {
   private final MeetingAttendanceRepository meetingAttendanceRepository;
   private final UserRepository userRepository;
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
+  private final MeetingRecordingService meetingRecordingService;
   private final MeetingTimeUtil meetingTimeUtil;
   private final ApplicationEventPublisher eventPublisher;
 
   MeetingWebhookServiceImpl(MeetingSessionRepository meetingSessionRepository,
       MeetingAttendanceRepository meetingAttendanceRepository, UserRepository userRepository,
-      MeetingSessionLifecycleService meetingSessionLifecycleService, MeetingTimeUtil meetingTimeUtil,
+      MeetingSessionLifecycleService meetingSessionLifecycleService,
+      MeetingRecordingService meetingRecordingService, MeetingTimeUtil meetingTimeUtil,
       ApplicationEventPublisher eventPublisher) {
     this.meetingSessionRepository = meetingSessionRepository;
     this.meetingAttendanceRepository = meetingAttendanceRepository;
     this.userRepository = userRepository;
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
+    this.meetingRecordingService = meetingRecordingService;
     this.meetingTimeUtil = meetingTimeUtil;
     this.eventPublisher = eventPublisher;
   }
@@ -50,6 +54,8 @@ public class MeetingWebhookServiceImpl implements MeetingWebhookService {
       case "participant_joined" -> onParticipantJoined(event);
       case "participant_left" -> onParticipantLeft(event);
       case "room_finished" -> onRoomFinished(event);
+      case "egress_started", "egress_updated", "egress_ended" ->
+        this.meetingRecordingService.applyEgress(event.getEgressInfo());
       case "room_started" -> log.info("LiveKit room {} started", event.getRoom().getName());
       default -> {
       }
