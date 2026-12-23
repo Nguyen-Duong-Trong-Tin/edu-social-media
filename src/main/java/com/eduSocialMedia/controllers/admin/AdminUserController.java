@@ -20,6 +20,7 @@ import com.eduSocialMedia.annotations.Auth;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.users.AdminUserResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
@@ -66,14 +67,14 @@ public class AdminUserController {
 
   @GetMapping
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_USERS)
-  public ResponseEntity<ResponseDto<ResponseSpecification<UserResponseDto>>> find(UserFindDto query,
+  public ResponseEntity<ResponseDto<ResponseSpecification<AdminUserResponseDto>>> find(UserFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.userService.find(query, pageable);
   }
 
   @GetMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_USERS)
-  public ResponseEntity<ResponseDto<UserResponseDto>> findById(@PathVariable Long id) {
+  public ResponseEntity<ResponseDto<AdminUserResponseDto>> findById(@PathVariable Long id) {
     return this.userService.findById(id);
   }
 }

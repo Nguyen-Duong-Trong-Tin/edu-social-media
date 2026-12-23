@@ -1,6 +1,7 @@
 package com.eduSocialMedia.services.admin.impls;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.users.AdminUserResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
@@ -22,6 +24,7 @@ import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.CloudinaryService;
 import com.eduSocialMedia.services.admin.AdminUserService;
+import com.eduSocialMedia.utils.FriendshipUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 
@@ -33,15 +36,18 @@ public class AdminUserServiceImpl implements AdminUserService {
   private final PasswordEncoder passwordEncoder;
   private final SecurityUtil securityUtil;
   private final TokenVersionUtil tokenVersionUtil;
+  private final FriendshipUtil friendshipUtil;
 
   AdminUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService, UserRepository userRepository,
-      PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil) {
+      PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
+      FriendshipUtil friendshipUtil) {
     this.userConverter = userConverter;
     this.cloudinaryService = cloudinaryService;
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.securityUtil = securityUtil;
     this.tokenVersionUtil = tokenVersionUtil;
+    this.friendshipUtil = friendshipUtil;
   }
 
   @Override
@@ -157,7 +163,7 @@ public class AdminUserServiceImpl implements AdminUserService {
 
   @Override
   @Transactional(readOnly = true)
-  public ResponseEntity<ResponseDto<ResponseSpecification<UserResponseDto>>> find(UserFindDto query,
+  public ResponseEntity<ResponseDto<ResponseSpecification<AdminUserResponseDto>>> find(UserFindDto query,
       Pageable pageable) {
     Specification<UserEntity> userSpec = this.userRepository.hasCriteria(query);
     Page<UserEntity> userPage = this.userRepository.findAll(userSpec, pageable);
@@ -167,11 +173,12 @@ public class AdminUserServiceImpl implements AdminUserService {
     int totalPages = userPage.getTotalPages();
     List<UserEntity> items = userPage.getContent();
 
-    List<UserResponseDto> userResponseDtos = items.stream()
-        .map(item -> this.userConverter.toUserResponseDto(item)).toList();
+    Map<Long, Long> friendCounts = this.friendshipUtil.friendCounts(items.stream().map(UserEntity::getId).toList());
+    List<AdminUserResponseDto> userResponseDtos = items.stream()
+        .map(item -> this.userConverter.toAdminUserResponseDto(item, friendCounts.get(item.getId()))).toList();
 
-    ResponseSpecification<UserResponseDto> userResponseSpecification = ResponseSpecification
-        .<UserResponseDto>builder()
+    ResponseSpecification<AdminUserResponseDto> userResponseSpecification = ResponseSpecification
+        .<AdminUserResponseDto>builder()
         .page(page)
         .size(size)
         .totalPages(totalPages)
@@ -183,13 +190,14 @@ public class AdminUserServiceImpl implements AdminUserService {
 
   @Override
   @Transactional(readOnly = true)
-  public ResponseEntity<ResponseDto<UserResponseDto>> findById(Long id) {
+  public ResponseEntity<ResponseDto<AdminUserResponseDto>> findById(Long id) {
     UserEntity userEntity = this.userRepository.findByIdAndIsDeletedFalse(id).orElse(null);
     if (userEntity == null) {
       return ResponseDto.notFound("User not found");
     }
 
-    UserResponseDto userResponseDto = this.userConverter.toUserResponseDto(userEntity);
+    AdminUserResponseDto userResponseDto = this.userConverter.toAdminUserResponseDto(userEntity,
+        this.friendshipUtil.friendCounts(List.of(id)).get(id));
     return ResponseDto.success(userResponseDto);
   }
 

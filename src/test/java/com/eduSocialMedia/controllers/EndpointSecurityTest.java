@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
 import com.eduSocialMedia.annotations.PublicApi;
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 
 /**
@@ -55,6 +56,18 @@ class EndpointSecurityTest {
       Auth auth = endpoint.getAnnotation(Auth.class);
       assertThat(auth).as(endpoint.getName()).isNotNull();
       assertThat(auth.value()).as(endpoint.getName()).containsExactly(AuthTypeEnum.USER);
+    }
+  }
+
+  @Test
+  void adminFriendshipEndpointsNeedTheUsersPermission() throws ClassNotFoundException {
+    List<Method> endpoints = endpoints("AdminFriendship");
+    assertThat(endpoints).hasSize(3);
+    for (Method endpoint : endpoints) {
+      Auth auth = endpoint.getAnnotation(Auth.class);
+      assertThat(auth).as(endpoint.getName()).isNotNull();
+      assertThat(auth.value()).as(endpoint.getName()).containsExactly(AuthTypeEnum.ACCOUNT);
+      assertThat(auth.permissions()).as(endpoint.getName()).containsExactly(PermissionCode.VIEW_USERS);
     }
   }
 

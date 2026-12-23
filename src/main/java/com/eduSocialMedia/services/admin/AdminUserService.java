@@ -6,6 +6,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.users.AdminUserResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
@@ -21,8 +22,8 @@ public interface AdminUserService {
 
   ResponseEntity<ResponseDto<Object>> delete(Long id);
 
-  ResponseEntity<ResponseDto<ResponseSpecification<UserResponseDto>>> find(UserFindDto query, Pageable pageable);
+  ResponseEntity<ResponseDto<ResponseSpecification<AdminUserResponseDto>>> find(UserFindDto query, Pageable pageable);
 
-  ResponseEntity<ResponseDto<UserResponseDto>> findById(Long id);
+  ResponseEntity<ResponseDto<AdminUserResponseDto>> findById(Long id);
 }
 

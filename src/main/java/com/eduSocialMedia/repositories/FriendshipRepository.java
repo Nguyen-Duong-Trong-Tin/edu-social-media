@@ -1,5 +1,6 @@
 package com.eduSocialMedia.repositories;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -17,6 +18,8 @@ public interface FriendshipRepository extends JpaRepository<FriendshipEntity, Lo
   boolean existsByUserIdAndFriendId(Long userId, Long friendId);
 
   long countByUserId(Long userId);
+
+  long countByCreatedAtGreaterThanEqual(LocalDateTime from);
 
   @Modifying(flushAutomatically = true)
   @Query("delete from FriendshipEntity f where f.user.id = :userId and f.friend.id = :friendId")

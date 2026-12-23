@@ -1,5 +1,6 @@
 package com.eduSocialMedia.repositories;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -71,4 +72,20 @@ public interface FriendRequestRepository extends JpaRepository<FriendRequestEnti
       + " r.updatedAt = current_timestamp where r.status = FriendRequestStatusEnum.PENDING"
       + " and ((r.sender.id = :a and r.receiver.id = :b) or (r.sender.id = :b and r.receiver.id = :a))")
   int cancelBetween(@Param("a") Long a, @Param("b") Long b, @Param("respondedAt") LocalDateTime respondedAt);
+
+  long countByStatus(FriendRequestStatusEnum status);
+
+  /**
+   * Accepted requests by the day they were accepted. Days without any are missing from the result.
+   */
+  @Query(value = "select cast(responded_at as date) as day, count(*) as accepted from friend_requests"
+      + " where status = 'ACCEPTED' and responded_at >= :from group by cast(responded_at as date)",
+      nativeQuery = true)
+  List<DailyAccepted> countAcceptedByDay(@Param("from") LocalDateTime from);
+
+  interface DailyAccepted {
+    LocalDate getDay();
+
+    Long getAccepted();
+  }
 }
