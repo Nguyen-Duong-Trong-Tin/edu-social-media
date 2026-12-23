@@ -18,6 +18,5 @@ import lombok.experimental.SuperBuilder;
 @Getter
 @Setter
 public class AccountMeResponseDto extends AccountResponseDto {
-  private String roleName;
   private List<String> permissions;
 }

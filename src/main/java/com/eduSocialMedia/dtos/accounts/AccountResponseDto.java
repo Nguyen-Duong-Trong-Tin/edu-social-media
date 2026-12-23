@@ -19,4 +19,5 @@ public class AccountResponseDto extends BaseResponseDto {
   private String avatar;
   private Boolean isActive;
   private Long roleId;
+  private String roleName;
 }

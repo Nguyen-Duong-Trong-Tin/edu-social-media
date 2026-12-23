@@ -2,14 +2,19 @@ package com.eduSocialMedia.services.admin.impls;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.eduSocialMedia.AdminTestBase;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
+import com.eduSocialMedia.dtos.accounts.AccountFindDto;
 import com.eduSocialMedia.dtos.accounts.AccountProfileUpdateDto;
 import com.eduSocialMedia.dtos.accounts.AccountUpdateDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginDto;
@@ -88,6 +93,21 @@ class AdminAccountSafetyTest extends AdminTestBase {
     assertThat(login(admin, "Mat-khau-moi").getStatusCode().value()).isEqualTo(200);
     assertThat(logsOf(admin)).extracting(AdminAuditLogEntity::getDetail).containsExactlyInAnyOrder("fullName",
         "password");
+  }
+
+  @Test
+  void findsAccountsByTheirFullNameOrUserName() {
+    AccountEntity other = createAccount(createRole(PermissionCode.EDIT_ACCOUNTS));
+    other.setFullName("Tên " + UUID.randomUUID());
+    accountRepository.saveAndFlush(other);
+
+    for (String keyword : List.of(other.getFullName().toUpperCase(), other.getUserName().substring(3))) {
+      assertThat(data(accountService.find(AccountFindDto.builder().keyword(keyword).build(), PageRequest.of(0, 10)))
+          .getItems()).singleElement().satisfies(item -> {
+            assertThat(item.getId()).isEqualTo(other.getId());
+            assertThat(item.getRoleName()).isEqualTo(other.getRole().getName());
+          });
+    }
   }
 
   private ResponseEntity<? extends ResponseDto<?>> login(AccountEntity account, String password) {

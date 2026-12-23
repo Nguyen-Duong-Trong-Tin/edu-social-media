@@ -12,6 +12,8 @@ import lombok.Setter;
 @Getter
 @Setter
 public class AccountFindDto {
+  // In the full name or the user name
+  private String keyword;
   private String fullName;
   private String userName;
   private Boolean isActive;

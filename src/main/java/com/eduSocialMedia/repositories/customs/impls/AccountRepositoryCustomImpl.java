@@ -21,6 +21,7 @@ public class AccountRepositoryCustomImpl implements AccountRepositoryCustom {
       List<Predicate> predicates = new ArrayList<>();
 
       QueryUtil.addEqualPredicate(root, criteriaBuilder, predicates, "isDeleted", false);
+      QueryUtil.addKeywordPredicate(root, criteriaBuilder, predicates, query.getKeyword(), "fullName", "userName");
       QueryUtil.addLikePredicate(root, criteriaBuilder, predicates, "fullName", query.getFullName());
       QueryUtil.addLikePredicate(root, criteriaBuilder, predicates, "userName", query.getUserName());
       QueryUtil.addEqualPredicate(root, criteriaBuilder, predicates, "isActive", query.getIsActive());  

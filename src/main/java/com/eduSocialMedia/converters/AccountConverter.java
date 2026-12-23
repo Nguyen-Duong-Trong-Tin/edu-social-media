@@ -27,6 +27,7 @@ public class AccountConverter {
     AccountResponseDto responseDto = this.modelMapper.map(accountEntity, AccountResponseDto.class);
     if (accountEntity.getRole() != null) {
       responseDto.setRoleId(accountEntity.getRole().getId());
+      responseDto.setRoleName(accountEntity.getRole().getName());
     }
     return responseDto;
   }
