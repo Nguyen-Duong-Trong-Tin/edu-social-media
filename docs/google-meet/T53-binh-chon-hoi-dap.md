@@ -1,6 +1,6 @@
 # T53 · Bình chọn và Hỏi đáp trong cuộc họp (backend + FE)
 
-> **Repo:** `edu-social-media` và `social-media-fe` · **Cần xong trước:** T24 · **Độ lớn:** M
+> **Repo:** `edu-social-media` và `edu-social-media-frontend` · **Cần xong trước:** T24 · **Độ lớn:** M
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.3, §9.5 (topic `poll`/`qa`).
 
 ## Mục tiêu

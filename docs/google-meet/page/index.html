@@ -131,8 +131,8 @@ pre{overflow:auto;max-height:65vh;margin:12px 0 0;padding:14px 16px;background:v
   const tags = r => {
     if (/cả 3/.test(r)) return ['be', 'fe', 'admin'];
     const t = [];
-    if (/edu-social-media(?!-admin)/.test(r)) t.push('be');
-    if (/social-media-fe/.test(r)) t.push('fe');
+    if (/edu-social-media(?!-admin|-frontend)/.test(r)) t.push('be');
+    if (/edu-social-media-frontend/.test(r)) t.push('fe');
     if (/edu-social-media-admin/.test(r)) t.push('admin');
     return t;
   };

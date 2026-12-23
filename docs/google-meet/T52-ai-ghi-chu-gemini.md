@@ -1,6 +1,6 @@
 # T52 · AI "Ghi chú cho tôi" bằng Gemini (backend + FE)
 
-> **Repo:** `edu-social-media` và `social-media-fe` · **Cần xong trước:** T51 (nguồn bản chép lời) và/hoặc T30 (nguồn audio) · **Độ lớn:** M
+> **Repo:** `edu-social-media` và `edu-social-media-frontend` · **Cần xong trước:** T51 (nguồn bản chép lời) và/hoặc T30 (nguồn audio) · **Độ lớn:** M
 > Dán kèm `00-hop-dong-chung.md`. Xem §3.2 (dòng T52), §5.2 nhóm "AI", §8 (`NOTES_READY`), §9.4 (`notes`), §10.1 (`gemini`).
 
 ## Mục tiêu
@@ -64,12 +64,12 @@ Yêu cầu thêm trong prompt: không bịa thông tin; phần nào không có t
 - Mọi người thấy chỉ báo "Đang ghi chú bằng AI", lấy từ metadata phòng `notes.active`.
 
 ### 8. Xem sau buổi họp
-- Mục "Các buổi đã họp" (T25) có nút "Ghi chú AI", mở modal hiển thị Markdown (cài `react-markdown`).
+- Mục "Các buổi đã họp" (T25) có nút "Ghi chú AI", mở `src/components/meet/MeetingNotesDialog.vue` hiển thị Markdown. Dùng `markdown-it` với `html: false`; link và ảnh chỉ giữ phần chữ, vì ghi chú sinh ra từ lời của bất kỳ ai trong cuộc họp.
 - Trạng thái `PROCESSING` thì hiện spinner và tự tải lại.
 - Host có nút "Tạo lại".
 
 ### 9. Toast `NOTES_READY`
-Thêm vào `MeetingEventsProvider` (T21), kèm nút "Xem".
+Thêm vào `src/components/app/MeetingNotifier.vue` (T21), kèm nút "Xem" → `/meet?notes={code}&session={sessionId}`.
 
 ### 10. Thông báo quyền riêng tư
 Khi bật, hiện dòng: "Nội dung cuộc họp sẽ được gửi tới Google Gemini để tạo ghi chú."

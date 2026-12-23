@@ -13,8 +13,10 @@
 | Repo | Vai trò | Công nghệ, cổng |
 |---|---|---|
 | `edu-social-media/` | Backend | Spring Boot 4, Java 21, PostgreSQL + Flyway, cổng **8081** |
-| `social-media-fe/` | Web người dùng | React 19, Vite, antd 6, Tailwind 4, cổng 5173 |
+| `edu-social-media-frontend/` | Web người dùng | Vue 3, Vuex, Vite, Tailwind 3, cổng 5173 |
 | `edu-social-media-admin/` | Trang quản trị | Vue 3, Vuex, cổng 5173/5174 |
+
+Thư mục `social-media-fe/` nằm cạnh ba repo này là bản React cũ của web người dùng. **Không sửa ở đó.**
 
 **Mục tiêu:** họp video giống Google Meet, gồm:
 - link cố định dạng `…/meet/abc-defg-hij`
@@ -29,7 +31,7 @@
 - **LiveKit** (SFU, chạy bằng Docker) xử lý toàn bộ audio, video và data channel.
 - **LiveKit Egress** ghi hình rồi đẩy file lên **S3/MinIO**.
 - **Backend** làm phần điều khiển: phân quyền, tạo link, ký token LiveKit, nhận webhook, lưu DB, đẩy sự kiện realtime qua **STOMP WebSocket**.
-- **FE** dùng `livekit-client` và `@livekit/components-react`.
+- **FE** dùng `livekit-client` và `@livekit/components-core` (phần logic không phụ thuộc framework; giao diện phòng họp tự viết bằng Vue).
 - **Nguyên tắc:**
   - Backend không bao giờ đụng vào luồng media.
   - FE không bao giờ tự cấp quyền; mọi token LiveKit đều do backend ký sau khi đã kiểm tra quyền.
@@ -94,27 +96,30 @@
 
 **Build kiểm tra:** `./mvnw -q -DskipTests package` và `./mvnw test`, sau đó chạy app với profile dev. Flyway validate phải qua.
 
-### 1.2 Frontend `social-media-fe`
+### 1.2 Frontend `edu-social-media-frontend`
 
 **Công nghệ:**
-- React 19, TypeScript, Vite; alias `@/` trỏ tới `src/`.
-- UI: antd 6 và Tailwind 4 (thêm vài component shadcn trong `src/components/ui`).
-- Icon: `@ant-design/icons` hoặc `lucide-react`.
-- Toast: `react-toastify`. Animation: `framer-motion` (đã có sẵn).
+- Vue 3 với `<script setup lang="ts">`, Vite, Tailwind 3; alias `@/` trỏ tới `src/`.
+- Trạng thái dùng chung: Vuex module có namespace (`src/stores/modules/*`, đăng ký ở `src/stores/index.ts`). Logic dùng lại đặt ở `src/composables/*`.
+- UI: `src/components/ui/*` (shadcn-vue/reka-ui) và `src/components/common/*` (`BaseDialog`, `ConfirmDialog`, `ActionMenu`, `UserAvatar`, `SelectInput`, `RadioList`…). Tìm ở hai chỗ này trước khi viết component mới.
+- Icon: `@lucide/vue`; header, trang nhóm và trang hồ sơ dùng `AppIcon` (Material Symbols).
+- Toast: `vue-sonner`. Animation: CSS.
 
 **Trang và route:**
-- Mỗi trang là `src/pages/<Ten>/index.tsx`, file con để cùng thư mục.
-- Route khai báo ở `src/routes/index.tsx` (react-router 7, `createBrowserRouter`).
+- Mỗi trang là `src/views/<ten>/<Ten>View.vue`; phần riêng của trang để ở `components/`, `composables/`, `utils/` ngay cạnh.
+- Route khai báo ở `src/router/index.ts` (vue-router). Trang cần đăng nhập là route con của `DefaultLayout`, nơi có `meta.requiresAuth`.
 
-**Cookie:** dùng `@/helpers/cookies` với các khoá `accessToken`, `refreshToken`, `userId`, `userSlug`.
+**Phiên đăng nhập:**
+- Cookie `accessToken` và `refreshToken`, chỉ đọc và ghi qua `src/utils/session.ts`.
+- Người dùng hiện tại: `useAuth().currentUser` (`src/composables/useAuth.ts`).
 
 **Gọi backend Java:**
-- **Luôn đi qua `src/services/http.ts`** (task T03 tạo). File này dùng base URL `VITE_API_BASE_URL`, tự gắn Bearer và tự refresh token.
-- Không dùng `VITE_BACKEND_V1` hay `socket.io` cũ cho tính năng mới; đó là backend Node cũ.
-- Response của backend luôn có dạng `{ status, message, errors, data }`; dữ liệu lấy ở `res.data.data`.
+- **Luôn đi qua `src/apis/index.ts`** (task T03). File này dùng base URL `VITE_API_BASE_URL`, tự gắn Bearer và tự refresh token.
+- `http.get/post/put/patch/delete` trả thẳng body `{ status, message, errors, data }`, nên dữ liệu lấy ở `(await xxxApi()).data`. Tải file thì dùng `downloadApi`.
+- Hàm gọi API đặt ở `src/apis/<xs>.ts`, tên có hậu tố `Api`. Interface đặt ở `src/interfaces/<xs>.ts`, tên có tiền tố `I`.
 - Ngày giờ gửi lên theo dạng `YYYY-MM-DDTHH:mm:ss`, giờ địa phương, không có `Z`. Dùng `dayjs`.
 
-**Kiểm tra:** `npm run build` và `npm run lint` không phát sinh lỗi mới.
+**Kiểm tra:** `npm run build` (có chạy vue-tsc), `npx oxlint .` và `npx eslint .` không phát sinh lỗi mới. Không dùng `npm run lint` để kiểm tra, vì lệnh này tự sửa file.
 
 ### 1.3 Admin `edu-social-media-admin`
 
@@ -606,7 +611,7 @@ Là chuỗi JSON, **chỉ backend được ghi**:
 - Có `name` và `metadata` theo §9.2
 
 ### 9.4 Metadata của phòng
-Là chuỗi JSON, chỉ backend ghi. FE đọc qua `useRoomInfo().metadata`:
+Là chuỗi JSON, chỉ backend ghi. FE đọc `room.metadata` qua composable `useRoomState` (T23):
 ```json
 {
   "meetingId": 12, "code": "abc-defg-hij", "sessionId": 44, "title": "Toán 12A",
@@ -674,12 +679,12 @@ gemini:                                              # T52 (thay cho khối "gei
   model: ${GEMINI_MODEL:gemini-2.5-flash}
 ```
 
-### 10.2 Frontend `social-media-fe/.env`
+### 10.2 Frontend `edu-social-media-frontend/.env`
 ```
 VITE_API_BASE_URL=http://localhost:8081
 VITE_WS_URL=ws://localhost:8081/ws
-VITE_LEGACY_SOCKET=false
 ```
+Không có file `.env` thì FE dùng đúng hai giá trị này (`src/configs/index.ts`).
 
 ### 10.3 Docker dev
 Nằm trong `edu-social-media/docker/meet/` (T00):
@@ -694,40 +699,44 @@ Nằm trong `edu-social-media/docker/meet/` (T00):
 ### 11.1 Route
 | Route | Mô tả |
 |---|---|
-| `/meet` | Trang chủ họp, nằm trong `LayoutDefault` |
-| `/meet/:code` | Trang họp toàn màn hình, là route con trực tiếp của `App` (ngoài `LayoutDefault`) |
-| `/meet?recordings={code}` | Mở sẵn modal bản ghi |
+| `/meet` | Trang chủ họp, là route con của `DefaultLayout` |
+| `/meet/:code` | Trang họp toàn màn hình, là route riêng nằm ngoài `DefaultLayout` |
+| `/meet?recordings={code}` | Mở sẵn hộp thoại bản ghi |
 | `/login?redirect=/meet/…` | Đăng nhập xong thì quay lại |
 
 Query string của `/meet/:code`:
 - `instant=1`: vừa tạo họp tức thì
 - `autojoin=1`: vào thẳng không qua màn hình chờ
-- `ring=1,2`: sau khi vào thì gọi các user này
+- `ring=1,2`: sau khi vào thì gọi các user này. Chỉ gọi những người vừa được chọn trong app (T55); mở một link có sẵn `ring=` thì không gọi ai
 
 ### 11.2 Thư mục
 ```
-src/services/http.ts · authApi.ts · meetingApi.ts · groupApi.ts · userApi.ts · realtime.ts
-src/contexts/AuthContext.tsx · RealtimeContext.tsx · MeetingEventsProvider.tsx
-src/hooks/useMeetingEvent.ts · useStartCall.ts
-src/helpers/sound.ts
-src/interfaces/authUser.interface.ts · meeting.interface.ts
-src/pages/Meet/index.tsx                 trang chủ họp (/meet)
-src/pages/Meet/MeetingPage.tsx           máy trạng thái của /meet/:code
-src/pages/Meet/utils/meetingCode.ts
-src/pages/Meet/components/               ScheduleMeetingModal, MeetingLinkModal, InviteModal,
-                                         MeetingRecordingsModal, AttendanceModal, UserAvatar
-src/pages/Meet/prejoin/                  PreJoinScreen, AskingScreen, WaitingHostScreen
-src/pages/Meet/room/                     MeetingRoom, ControlBar, ParticipantTile,
-                                         layouts/, panels/, overlays/,
-                                         hooks/ (useMeetingRoomState, useParticipantMeta, useMyMeetingRole)
-src/pages/Meet/postcall/PostCallScreen.tsx
-src/pages/GroupProfile/GroupProfileMeetings.tsx
+src/apis/                    index.ts (http client) · auth.ts · meetings.ts · groups.ts · users.ts
+src/interfaces/              auth.ts · meetings.ts · groups.ts · users.ts · realtime.ts
+src/stores/modules/auth.ts   người dùng hiện tại
+src/composables/             useAuth.ts · useRealtime.ts (useMeetingEvent, useReconnect…) · useStartCall.ts
+src/utils/                   session.ts · realtime.ts · sound.ts · meetingCode.ts · meetingError.ts
+src/components/app/          AppHeader.vue · AccountMenu.vue · MeetingNotifier.vue (đổ chuông, toast)
+src/components/meet/         phần dùng ở nhiều trang: ScheduleMeetingDialog, MeetingLinkDialog,
+                             MeetingRecordingsDialog, MeetingTranscriptDialog, MeetingNotesDialog,
+                             AttendanceDialog, MeetingList, UserSelect, CallCard
+src/views/meet/MeetView.vue      trang chủ họp (/meet)
+src/views/meet/MeetingView.vue   trang họp (/meet/:code)
+src/views/meet/components/       UserMeeting, GuestMeeting (máy trạng thái), PostCallScreen, MessageScreen
+src/views/meet/composables/      useDeviceChoices, usePreviewTrack, useDevices, useCameraEffect
+src/views/meet/lobby/            PreJoinScreen, AskingScreen, GuestForm, PreviewPanel, DeviceSelect
+src/views/meet/room/             MeetingRoom.vue và
+                                 controls/ (ControlBar), layouts/ (RoomLayout, TileGrid, ParticipantTile),
+                                 panels/ (SidePanel, BottomSheet, PeoplePanel, ChatPanel…),
+                                 overlays/ (InviteDialog, SettingsDialog, RoomBanners, FlyingReactions…),
+                                 composables/ (useRoom, useRoomState, useParticipant, useMyRole, useMeetingUi…)
+src/views/groups/GroupView.vue   trang nhóm; components/GroupMeetings.vue và GroupSessions.vue là tab "Họp"
 ```
 
-### 11.3 Tên hàm trong `meetingApi.ts`
-Tên cố định, dùng lại ở mọi task:
+### 11.3 Tên hàm trong `src/apis/meetings.ts`
+Tên cố định, dùng lại ở mọi task. Trong code, mỗi hàm có thêm **hậu tố `Api`** theo quy ước của repo: `createMeeting` là `createMeetingApi`, `getMyGroups` là `getMyGroupsApi`. Hợp đồng và các task viết tên ngắn cho gọn.
 - **Meeting:** `createMeeting(dto)`, `findMeetings(params)`, `getMeeting(code)`, `updateMeeting(code, dto)`, `deleteMeeting(code)`, `joinMeeting(code)`, `endMeeting(code)`
-- **Session / điểm danh:** `getMeetingSessions(code)`, `findGroupSessions(groupId, params)`, `getAttendance(code, sessionId)`, `exportAttendance(code, sessionId)` (trả Blob)
+- **Session / điểm danh:** `getMeetingSessions(code)`, `findGroupSessions(groupId, params)`, `getAttendance(code, sessionId)`, `exportAttendance(code, sessionId)` (trả `File`, tên lấy từ `Content-Disposition`)
 - **Phòng chờ:** `createJoinRequest(code)`, `getMyJoinRequest(code)`, `cancelJoinRequest(code)`, `getJoinRequests(code)`, `approveJoinRequest(code, userId)`, `denyJoinRequest(code, userId)`, `approveAllJoinRequests(code)`
 - **Host:** `muteParticipant(code, userId, source?)`, `muteAll(code)`, `removeParticipant(code, userId)`, `addCoHost(code, userId)`, `removeCoHost(code, userId)`, `setHand(code, raised)`, `lowerHand(code, userId)`, `lowerAllHands(code)`
 - **Mời / gọi:** `inviteToMeeting(code, {userIds?, emails?})`, `getInvitees(code)`, `removeInvitee(code, userId)`, `createInstantCall({userIds, title?})`, `ringUsers(code, userIds)`, `cancelRing(code, userIds?)`, `declineRing(code)`
@@ -736,12 +745,12 @@ Tên cố định, dùng lại ở mọi task:
 - **Phụ đề / AI (T51–T52):** `setCaptions(code, enabled)`, `startTranscript(code)`, `stopTranscript(code)`, `sendTranscriptSegments(code, segments)`, `getTranscript(code, sessionId)`, `exportTranscript(code, sessionId)`, `enableNotes(code)`, `getNotes(code, sessionId)`, `generateNotes(code, sessionId)`
 
 Các file API khác:
-- `groupApi.ts`: `getMyGroups()`, `getGroupBySlug(slug)`
-- `userApi.ts`: `searchUsers(q, limit?)`
+- `src/apis/groups.ts`: `getMyGroups()`, `getGroupBySlug(slug)`
+- `src/apis/users.ts`: `searchUsers(q, limit?)`
 
 ### 11.4 Giao diện
-- **Màn hình chờ và trang `/meet`:** nền sáng, chữ tối, nút chính `#1a73e8`.
-- **Phòng họp:** nền tối.
+- **Màn hình chờ và trang `/meet`:** nền sáng, chữ tối, nút chính dùng màu `primary` của app.
+- **Phòng họp:** nền tối. Các màu dưới đây khai báo ở class `.meeting-room` trong `src/style.css`; trong component thì dùng tên màu (`bg-background`, `bg-secondary`, `text-foreground`…), không viết mã màu.
 
 | Thành phần | Màu |
 |---|---|

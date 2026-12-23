@@ -1,6 +1,6 @@
 # T51 · Phụ đề trực tiếp và bản chép lời (backend + FE)
 
-> **Repo:** `edu-social-media` và `social-media-fe` · **Cần xong trước:** T23, T24 · **Độ lớn:** M–L
+> **Repo:** `edu-social-media` và `edu-social-media-frontend` · **Cần xong trước:** T23, T24 · **Độ lớn:** M–L
 > Dán kèm `00-hop-dong-chung.md`. Xem §3.2 (dòng T51), §5.2 nhóm "Phụ đề", §9.4 (`captions`, `transcript`), §9.5 (topic `caption`).
 
 ## Mục tiêu
@@ -39,7 +39,7 @@ Có tính năng giống Meet:
 
 ## Phần FE
 
-### 6. Hook `room/hooks/useSpeechCaptions.ts`
+### 6. Composable `src/views/meet/room/composables/useSpeechCaptions.ts`
 - Dùng `window.SpeechRecognition || window.webkitSpeechRecognition`, với `continuous = true` và `interimResults = true`.
 - Ngôn ngữ lấy theo cài đặt, mặc định `vi-VN`, có thêm `en-US`.
 - **Chỉ chạy khi** `captions.active || transcript.active` **và** mic của mình đang bật.

@@ -251,8 +251,8 @@ Base `/v1/admin`, dùng `@Auth(value = {ACCOUNT}, permissions = …)`.
 
 ## 7. Ngoài phạm vi
 - Trung tâm thông báo cho người dùng, thống kê nâng cao, xác thực 2 bước cho admin.
-- Báo cáo tin nhắn chat (chat của người dùng chưa chạy trên backend Java).
-- Chuyển trang bài viết và nhóm của FE sang backend Java. **Hệ quả:** tới khi chuyển xong, bài viết đăng từ web người dùng chưa nằm trong DB này, nên admin chưa quản lý được.
+- Báo cáo tin nhắn chat (web người dùng chưa có trang chat).
+- Nối phần bài viết của web người dùng (trang chủ, trang hồ sơ, trang nhóm) với backend Java. **Hệ quả:** tới khi làm xong, web người dùng chưa đăng được bài thật, nên admin chỉ quản lý được những bài đã có trong DB.
 
 ---
 

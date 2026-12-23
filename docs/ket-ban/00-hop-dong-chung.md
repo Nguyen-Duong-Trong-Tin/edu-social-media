@@ -18,11 +18,11 @@
 
 **Hiện trạng:**
 - Backend Java chưa có quan hệ bạn bè.
-- Trang Bạn bè và trang cá nhân ở FE đang gọi backend Node cũ qua socket.io.
+- FE chưa có trang Bạn bè. Số bạn bè và ảnh bạn bè ở trang chủ và trang cá nhân là dữ liệu mẫu.
 - Trạng thái bài viết `FRIENDS` đã có trong enum, nhưng backend đang coi nó như `PRIVATE`.
 
 **Tận dụng cái đã có:**
-- Đăng nhập Java và `http.ts` (EduMeet T03).
+- Phiên đăng nhập và http client `src/apis/index.ts` (EduMeet T03).
 - STOMP realtime (T14).
 - `/v1/users/search` (T02).
 - `useStartCall` để gọi video (T55).
@@ -218,31 +218,35 @@ Từ chối, huỷ kết bạn và chặn đều **không** gửi sự kiện.
 
 ---
 
-## 7. Frontend `social-media-fe`
+## 7. Frontend `edu-social-media-frontend`
 
 ### 7.1 File mới
 ```
-src/services/friendApi.ts            (gọi qua http.ts)
-src/interfaces/friend.interface.ts
-src/hooks/useSocialEvent.ts          (giống useMeetingEvent)
-src/contexts/SocialEventsProvider.tsx
-src/components/FriendshipButton/index.tsx
-src/components/UserCard/index.tsx
+src/apis/friends.ts                          (gọi qua src/apis/index.ts)
+src/interfaces/friends.ts
+src/stores/modules/friends.ts                số lời mời đang chờ
+src/composables/useFriendRequestCount.ts     đọc và chỉnh số đó
+src/composables/useFriendNotifications.ts    badge và toast, gọi một lần trong App.vue
+src/composables/useRelationshipChange.ts     báo cho các nút khác trên cùng trang
+src/components/users/FriendshipButton.vue
+src/components/users/UserCard.vue
+src/views/friends/FriendsView.vue
 ```
-Thêm `getUserProfile(slug)` vào `src/services/userApi.ts`.
+Thêm `getUserProfile(slug)` vào `src/apis/users.ts`.
 
-### 7.2 Tên hàm cố định trong `friendApi.ts`
+### 7.2 Tên hàm cố định trong `src/apis/friends.ts`
+Trong code, mỗi hàm có thêm hậu tố `Api` như ở EduMeet §11.3: `getFriends` là `getFriendsApi`.
 - **Bạn bè:** `getFriends(params)`, `unfriend(userId)`, `getMutualFriends(userId, params)`, `getRelationship(userId)`, `getRelationships(userIds)`
 - **Lời mời:** `getReceivedRequests(params)`, `getSentRequests(params)`, `getRequestCount()`, `sendFriendRequest(userId)`, `cancelFriendRequest(id)`, `acceptFriendRequest(id)`, `declineFriendRequest(id)`
 - **Gợi ý:** `getSuggestions(limit?)`, `dismissSuggestion(userId)`
 - **Chặn:** `getBlockedUsers(params)`, `blockUser(userId)`, `unblockUser(userId)`
 
 ### 7.3 Realtime
-- `src/services/realtime.ts` subscribe thêm `/user/queue/social` (subscribe lại sau mỗi lần reconnect).
-- Export `onSocialEvent(handler) => unsubscribe`.
+- `src/utils/realtime.ts` subscribe thêm `/user/queue/social` (subscribe lại sau mỗi lần reconnect), export `onSocialEvent(handler) => unsubscribe`.
+- Component nghe sự kiện bằng `useSocialEvent(types, handler)` trong `src/composables/useRealtime.ts`, giống `useMeetingEvent`.
 
 ### 7.4 `FriendshipButton`
-**Props:** `{ userId, relationship?, onChange?(r) }`.
+**Props:** `{ userId, name, avatar?, relationship? }`, sự kiện `change(relationship)`. Không truyền `relationship` thì nút tự tải.
 
 **Hiển thị theo `status`:**
 
@@ -252,7 +256,7 @@ Thêm `getUserProfile(slug)` vào `src/services/userApi.ts`.
 | `NONE` | "Thêm bạn bè" |
 | `REQUEST_SENT` | "Huỷ lời mời" |
 | `REQUEST_RECEIVED` | "Phản hồi ▾" gồm: Xác nhận, Xoá lời mời |
-| `FRIENDS` | "Bạn bè ▾" gồm: Gọi video (`useStartCall([userId])`), Huỷ kết bạn |
+| `FRIENDS` | "Bạn bè ▾" gồm: Gọi video (`useStartCall`), Huỷ kết bạn |
 | `BLOCKED` | "Bỏ chặn" |
 
 **Quy tắc chung:**
@@ -261,7 +265,7 @@ Thêm `getUserProfile(slug)` vào `src/services/userApi.ts`.
 - Cập nhật giao diện ngay khi bấm, gọi API xong thì đồng bộ lại; API lỗi thì trả nút về trạng thái cũ và hiện toast lỗi.
 
 ### 7.5 Giao diện
-Dùng antd và Tailwind như các trang hiện có.
+Dùng `src/components/common`, `src/components/ui` và Tailwind như các trang hiện có.
 
 ---
 
@@ -283,7 +287,7 @@ Dùng antd và Tailwind như các trang hiện có.
 3. A huỷ kết bạn.
 4. B chặn A → A không tìm thấy B nữa, và gọi trang cá nhân của B thì nhận 404.
 
-**FE:** `npm run build` và `npm run lint` không phát sinh lỗi mới.
+**FE:** `npm run build`, `npx oxlint .` và `npx eslint .` không phát sinh lỗi mới.
 
 ---
 

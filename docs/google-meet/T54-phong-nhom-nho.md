@@ -1,6 +1,6 @@
 # T54 · Phòng nhóm nhỏ (breakout rooms) (backend + FE). Tuỳ chọn, phức tạp
 
-> **Repo:** `edu-social-media` và `social-media-fe` · **Cần xong trước:** T24 (cả T14 vì dùng STOMP) · **Độ lớn:** L
+> **Repo:** `edu-social-media` và `edu-social-media-frontend` · **Cần xong trước:** T24 (cả T14 vì dùng STOMP) · **Độ lớn:** L
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.3, §8 (`BREAKOUT_*`), §9.
 
 ## Mục tiêu

@@ -1,6 +1,6 @@
 # T22 · FE: trang `/meet/:code`: màn hình chờ, xin vào phòng, tham gia
 
-> **Repo:** `social-media-fe` · **Cần xong trước:** T20, T21, backend T12 và T14 · **Độ lớn:** L
+> **Repo:** `edu-social-media-frontend` · **Cần xong trước:** T20, T21, backend T12 và T14 · **Độ lớn:** L
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.5, §2.6, §5.1 (Detail/Join DTO), §7, §8, §11.1, §11.4.
 
 ## Mục tiêu
@@ -12,27 +12,30 @@ Từ đó người dùng vào thẳng, hoặc "Yêu cầu tham gia" và chờ du
 
 ## Việc cần làm
 
-### 1. `src/pages/Meet/MeetingPage.tsx`: máy trạng thái
-Các trạng thái:
-`loading → prejoin → asking | waitingHost → joining → inCall → left | removed | ended | denied | switchedDevice | invalid | error`
+### 1. `src/views/meet/MeetingView.vue` và `components/UserMeeting.vue`: máy trạng thái
+`MeetingView.vue` đọc mã từ route; `UserMeeting.vue` giữ các trạng thái:
+`loading → lobby → asking → joining → inCall → left | ended | denied | invalid | error`
 
-- **Chưa đăng nhập** (không có cookie): `navigate('/login?redirect=/meet/' + code)`.
+- "Chờ người tổ chức" và "không được vào" không phải trạng thái riêng, mà là `joinMode` của màn hình chờ (`lobby`).
+- Bị mời ra và chuyển sang thiết bị khác là lý do rời phòng, do màn hình sau cuộc gọi hiển thị (T23).
+- **Chưa đăng nhập** (không có cookie): chuyển tới `/login?redirect=/meet/{code}`. T56 sẽ thay bằng luồng khách.
 - **Mã sai định dạng hoặc API trả 404**: màn hình "Không tìm thấy cuộc họp. Hãy kiểm tra lại mã hoặc đường liên kết", có nút về `/meet`.
 - **Tiêu đề tab**: `"{title} – EduMeet"`.
 
-### 2. Màn hình chờ: `prejoin/PreJoinScreen.tsx`
-Nền sáng, 2 cột, tương tự Meet.
+### 2. Màn hình chờ: `src/views/meet/lobby/`
+Nền sáng, 2 cột, tương tự Meet. Cột trái là `PreviewPanel.vue`, cột phải là `PreJoinScreen.vue`.
 
 **Cột trái**
 - Khung xem trước camera lớn: tỉ lệ 16:9, bo góc, hình lật gương, tên mình ở góc dưới.
 - Trên khung có 2 nút tròn để bật/tắt mic và camera; tắt thì nút chuyển màu đỏ.
 - Nút "Hiệu ứng" để sẵn, chưa làm gì (T50).
 - Thanh mức âm lượng micrô.
-- Dưới khung là 3 `Select` thiết bị:
+- Dưới khung là 3 ô chọn thiết bị (`DeviceSelect.vue`):
   - Micrô
   - Loa: chỉ hiện nếu trình duyệt hỗ trợ `setSinkId`
   - Camera
-- Dùng `usePersistentUserChoices` và `usePreviewTracks` của `@livekit/components-react` (hoặc `createLocalTracks`) để nhớ lựa chọn thiết bị.
+- Composable `useDeviceChoices` nhớ lựa chọn thiết bị, dùng `loadUserChoices` và `saveUserChoices` của `@livekit/components-core`.
+- Composable `usePreviewTrack` mở thiết bị để xem trước, dùng `createLocalAudioTrack` và `createLocalVideoTrack` của `livekit-client`. Mở mic và camera riêng, để cái này lỗi không kéo theo cái kia.
 - Nếu `muteOnEntry` đang bật thì mặc định tắt mic.
 - Lỗi quyền thiết bị (bị chặn, không có thiết bị): hiện hướng dẫn mở quyền trong trình duyệt. Người dùng vẫn được vào phòng mà không bật mic/camera.
 
@@ -72,26 +75,35 @@ Gọi `joinMeeting(code)` và xử lý kết quả:
 
 | Kết quả | Xử lý |
 |---|---|
-| 403 `ASK_TO_JOIN` | Chuyển sang trạng thái ASK |
-| 403 `WAIT_FOR_HOST` | Chuyển sang `waitingHost` |
-| 403 `ACCESS_DENIED` | Chuyển sang `denied` |
+| 403 `ASK_TO_JOIN` | Về màn hình chờ với `joinMode = ASK` |
+| 403 `WAIT_FOR_HOST` | Về màn hình chờ với `joinMode = WAIT_FOR_HOST` |
+| 403 `ACCESS_DENIED` | Về màn hình chờ với `joinMode = DENIED` |
 | 503 | Toast "Máy chủ họp tạm thời không khả dụng, vui lòng thử lại" |
-| Thành công | Chuyển sang `inCall` với `{ serverUrl, token, role, sessionId }` cùng lựa chọn thiết bị, rồi render `room/MeetingRoom.tsx` |
+| Thành công | Chuyển sang `inCall` với `{ serverUrl, token, role, sessionId }` cùng lựa chọn thiết bị, rồi hiện `room/MeetingRoom.vue` |
 
 **Riêng task này**, `MeetingRoom` chỉ là bản tạm để test ngay:
-```tsx
-<LiveKitRoom serverUrl={serverUrl} token={token} connect video={…} audio={…}
-  onDisconnected={() => setState('left')}>
-  <VideoConference />
-</LiveKitRoom>
+```ts
+const room = new Room()
+const media = useTemplateRef<HTMLElement>('media')
+
+room
+  .on(RoomEvent.TrackSubscribed, (track) => media.value?.append(track.attach()))
+  .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()))
+  .on(RoomEvent.Disconnected, () => emit('left'))
+
+onMounted(async () => {
+  await room.connect(props.join.serverUrl, props.join.token)
+  await room.localParticipant.enableCameraAndMicrophone()
+})
+onBeforeUnmount(() => room.disconnect())
 ```
-Nhớ import `@livekit/components-styles`. T23 sẽ thay bằng phòng họp thật.
+T23 sẽ thay bằng phòng họp thật.
 
 ### 5. Query string
 - `?instant=1` hoặc `?autojoin=1`, và `joinMode = DIRECT`: bỏ qua màn hình chờ, vào luôn với lựa chọn thiết bị đã lưu.
-- Riêng `instant=1`: sau khi vào, hiện modal "Cuộc họp của bạn đã sẵn sàng" gồm:
+- Riêng `instant=1`: sau khi vào, hiện thẻ "Cuộc họp của bạn đã sẵn sàng" gồm:
   - link và nút sao chép
-  - nút "Thêm người khác" (mở `InviteModal` ở T24; tạm thời có thể chỉ sao chép link)
+  - nút "Thêm người khác" (mở `InviteDialog` ở T24; tạm thời có thể chỉ sao chép link)
   - dòng ghi chú "Người dùng link này cần được bạn cho phép khi không thuộc danh sách tin cậy"
 
 ### 6. Login quay lại đúng trang

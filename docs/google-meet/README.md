@@ -3,7 +3,7 @@
 Mỗi file `Txx-*.md` là **một prompt độc lập** để giao cho AI lập trình. File `00-hop-dong-chung.md` là "hợp đồng chung": tên bảng, API, sự kiện và quy tắc. Nhờ file này, các task do nhiều phiên AI khác nhau làm vẫn ghép khớp với nhau.
 
 ## Cách dùng
-1. **Mở AI ở thư mục gốc `edu-social-media-system/`** để AI thấy được cả 3 repo. Nên dùng công cụ AI đọc và sửa được code trong repo, ví dụ Claude Code, Cursor, Copilot Agent hay Windsurf.
+1. **Mở AI ở thư mục gốc `edu-social-media-system/`** để AI thấy được cả 3 repo: `edu-social-media` (backend), `edu-social-media-frontend` (web người dùng) và `edu-social-media-admin` (trang quản trị). **Không** làm ở `social-media-fe`, đó là bản React cũ. Nên dùng công cụ AI đọc và sửa được code trong repo, ví dụ Claude Code, Cursor, Copilot Agent hay Windsurf.
 2. **Mỗi task một phiên AI mới.** Có 2 cách giao việc:
    - Dán nội dung `00-hop-dong-chung.md`, rồi dán file task.
    - Hoặc gõ: *"Đọc `edu-social-media/docs/google-meet/00-hop-dong-chung.md` và `edu-social-media/docs/google-meet/T10-backend-csdl-cuoc-hop.md` rồi thực hiện T10."*
@@ -21,7 +21,7 @@ Mỗi file `Txx-*.md` là **một prompt độc lập** để giao cho AI lập 
 | **0. Nền móng** | T00 Hạ tầng LiveKit/Egress/MinIO | backend (docker) | – | `docker compose up` chạy, có bucket |
 | | T01 Backend nền móng LiveKit | backend | T00 | Log "LiveKit OK", CORS đọc từ env |
 | | T02 API hỗ trợ FE | backend | – | Nhóm theo slug, nhóm của tôi, tìm user |
-| | T03 FE đăng nhập qua backend Java | fe | T02 | Đăng nhập/đăng ký bằng backend Java |
+| | T03 FE phiên đăng nhập và http client | fe | T02 | Reload vẫn đăng nhập, token tự làm mới |
 | **1. Lõi họp (BE)** | T10 CSDL và phân quyền | backend | T01 | Flyway V7 chạy, test quyền xanh |
 | | T11 API tạo link | backend | T10 | Có link `…/meet/abc-defg-hij` |
 | | T12 Tham gia và session | backend | T11 | Lấy token vào phòng LiveKit được |
@@ -71,9 +71,9 @@ Mỗi file `Txx-*.md` là **một prompt độc lập** để giao cho AI lập 
 | Đợt 5 | 2–4 tuần, tuỳ số task chọn |
 
 ## Giả định đã chốt (đổi được: sửa file `00` trước khi làm)
-1. **Backend Java là backend chính thức của `social-media-fe`.**
-   - T03 chuyển phần đăng nhập sang backend Java.
-   - Các trang khác của FE vẫn gọi backend Node cũ (cổng 3000, không nằm trong dự án) sẽ không chạy cho tới khi được chuyển. Việc chuyển đó nằm ngoài bộ task này.
+1. **Backend Java là backend chính thức của web người dùng `edu-social-media-frontend` (Vue 3).**
+   - T03 làm phiên đăng nhập và http client dùng chung cho mọi trang.
+   - Trang chủ và phần bài viết trên trang hồ sơ còn dùng dữ liệu mẫu. Việc nối chúng với backend nằm ngoài bộ task này.
 2. **Môi trường dev** chạy LiveKit bằng Docker. **Production** tự host (T60) hoặc dùng LiveKit Cloud.
 3. **Bản ghi** lưu trên MinIO khi dev, S3 hoặc Cloudflare R2 khi chạy thật; giữ 90 ngày.
 4. **Có cả hai loại họp:** họp trong nhóm/lớp (giáo viên và chủ nhóm là đồng tổ chức) và họp cá nhân.

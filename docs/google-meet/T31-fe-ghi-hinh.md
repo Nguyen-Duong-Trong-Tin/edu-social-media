@@ -1,6 +1,6 @@
 # T31 · FE: ghi hình: nút ghi, chỉ báo REC, xác nhận, xem lại
 
-> **Repo:** `social-media-fe` · **Cần xong trước:** T23, T24, T25, backend T30 · **Độ lớn:** M
+> **Repo:** `edu-social-media-frontend` · **Cần xong trước:** T23, T24, T25, backend T30 · **Độ lớn:** M
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.9, §8 (`RECORDING_READY`), §9.4 (`recording`), §11.
 
 ## Mục tiêu
@@ -23,7 +23,7 @@ Thêm mục "Ghi lại cuộc họp" vào menu "⋮" và panel "Hoạt động".
 
 ### 2. Chỉ báo đang ghi
 - Chấm đỏ nhấp nháy kèm chữ "REC" ở góc trên bên trái phòng họp, tooltip "Cuộc họp này đang được ghi lại".
-- Lấy trạng thái từ `useIsRecording()` hoặc `recording.active` trong metadata phòng.
+- Lấy trạng thái từ `recording.active` trong metadata phòng (`useRoomState`).
 
 ### 3. Xác nhận và thông báo
 - **Bắt đầu ghi khi đang họp:** mọi người thấy modal "Cuộc họp này đang được ghi lại", kèm dòng "Người tổ chức đã bắt đầu ghi. Nếu tiếp tục, bạn đồng ý được ghi lại." và 2 nút:
@@ -32,7 +32,7 @@ Thêm mục "Ghi lại cuộc họp" vào menu "⋮" và panel "Hoạt động".
 - **Vào phòng khi đang ghi:** thấy cùng modal ngay sau khi vào.
 - **Dừng ghi:** toast "Đã dừng ghi. Bản ghi sẽ sẵn sàng sau ít phút".
 
-### 4. `components/MeetingRecordingsModal.tsx`
+### 4. `src/components/meet/MeetingRecordingsDialog.vue`
 - **Props:** `code`, `sessionId?`.
 - **Danh sách** từ `getMeetingRecordings`:
   - ngày giờ, thời lượng (mm:ss), dung lượng (MB)

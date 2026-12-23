@@ -1,6 +1,6 @@
 # T56 · Khách không có tài khoản xin vào cuộc họp (backend + FE). Tuỳ chọn
 
-> **Repo:** `edu-social-media` và `social-media-fe` · **Cần xong trước:** T14, T22, T24 · **Độ lớn:** M
+> **Repo:** `edu-social-media` và `edu-social-media-frontend` · **Cần xong trước:** T14, T22, T24 · **Độ lớn:** M
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.5, §8 (`JOIN_REQUEST_CREATED` có `guest`), §9.1–9.3.
 
 ## Mục tiêu

@@ -1,6 +1,6 @@
 # T24 · FE: các panel Mọi người / Chat / Điều khiển host, giơ tay, cảm xúc, duyệt người vào
 
-> **Repo:** `social-media-fe` · **Cần xong trước:** T23, backend T14, T15, T16 (phần mời), T17 · **Độ lớn:** L
+> **Repo:** `edu-social-media-frontend` · **Cần xong trước:** T23, backend T14, T15, T16 (phần mời), T17 · **Độ lớn:** L
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.3, §2.8, §2.10, §8, §9.2, §9.4, §9.5, §11.3.
 
 ## Mục tiêu
@@ -15,12 +15,12 @@ Hoàn thiện phần tương tác trong cuộc gọi giống Meet:
 
 ### 1. Khung panel bên phải
 - Rộng 360px, có nút đóng; mỗi lúc chỉ mở 1 panel.
-- Trên mobile hiện dạng Drawer.
+- Trên mobile hiện dạng `BottomSheet`.
 - Nút mở panel trên `ControlBar` có badge số lượng.
 
 ### 2. Panel "Mọi người"
 - Ô tìm kiếm.
-- Nút "Thêm người": mở `components/InviteModal.tsx`, gồm tìm user (`searchUsers`), mời (`inviteToMeeting`) và sao chép link.
+- Nút "Thêm người": mở `src/views/meet/room/overlays/InviteDialog.vue`, gồm tìm user (`searchUsers`), mời (`inviteToMeeting`) và sao chép link.
 
 **Mục "Đang chờ"** (chỉ người có quyền host thấy):
 - Danh sách lấy từ `getJoinRequests`.
@@ -40,7 +40,7 @@ Hoàn thiện phần tương tác trong cuộc gọi giống Meet:
 - Nút "Tắt tiếng tất cả" (`muteAll`) và "Hạ tay tất cả" (`lowerAllHands`).
 
 ### 3. Báo có người xin vào (người có quyền host, khi panel Mọi người đang đóng)
-- Hiện notification của antd ở góc: "{name} muốn tham gia cuộc gọi này", kèm nút "Cho phép" và "Xem" (mở panel), và phát âm `knock`.
+- Hiện toast ở góc, giữ tới khi xử lý xong: "{name} muốn tham gia cuộc gọi này", kèm nút "Cho phép" và "Xem" (mở panel), và phát âm `knock`.
 - Nhiều người cùng xin thì gộp thành: "{n} người muốn tham gia".
 
 ### 4. Panel "Chat" (tin nhắn trong cuộc gọi)
@@ -75,7 +75,7 @@ Hoàn thiện phần tương tác trong cuộc gọi giống Meet:
 ### 6. Cảm xúc
 - Thanh emoji: 💖 👍 🎉 👏 😂 😮 😢 🤔 👎.
 - Bấm thì gửi `localParticipant.publishData(encode(payload), { reliable: false, topic: 'reaction' })`, với payload theo §9.5.
-- Hiển thị (dùng `framer-motion`):
+- Hiển thị (animation bằng CSS):
   - emoji bay lên từ góc dưới bên trái, kèm tên người gửi
   - emoji đó cũng hiện ngắn trên ô video của người gửi
 - Ẩn nút nếu `allowReactions = false`, trừ người có quyền host.
@@ -92,7 +92,7 @@ Hoàn thiện phần tương tác trong cuộc gọi giống Meet:
 - "Người tổ chức phải tham gia trước".
 - "Tắt tiếng người tham gia khi vào".
 - Mỗi thay đổi gọi `updateMeeting(code, {…})`.
-- Trạng thái các công tắc đọc từ metadata phòng (`useMeetingRoomState`), nên tự cập nhật trên máy của mọi host.
+- Trạng thái các công tắc đọc từ metadata phòng (`useRoomState`), nên tự cập nhật trên máy của mọi host.
 
 ### 8. Panel "Hoạt động"
 Liệt kê các mục: Ghi lại (T31), Phụ đề và bản chép lời (T51), Ghi chú cho tôi (T52), Bình chọn và Hỏi đáp (T53), Phòng nhóm nhỏ (T54). Mục chưa làm thì hiện nhãn "Sắp ra mắt".

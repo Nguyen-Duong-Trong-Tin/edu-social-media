@@ -1,6 +1,6 @@
 # T25 · FE: tab "Họp" trong trang nhóm (lớp học)
 
-> **Repo:** `social-media-fe` · **Cần xong trước:** T20 (dùng lại `ScheduleMeetingModal` và `MeetingLinkModal`), backend T11–T13 · **Độ lớn:** M
+> **Repo:** `edu-social-media-frontend` · **Cần xong trước:** T20 (dùng lại `ScheduleMeetingDialog` và `MeetingLinkDialog`), backend T11–T13 · **Độ lớn:** M
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.3, §5.2 (meetings, meeting-sessions, attendance), §11.
 
 ## Mục tiêu
@@ -10,17 +10,18 @@ Trong trang nhóm có tab **"Họp"**:
 - Giáo viên: xem điểm danh từng buổi và xuất CSV.
 
 ## Lưu ý quan trọng
-- Trang `pages/GroupProfile/index.tsx` hiện vẫn lấy dữ liệu từ **backend Node cũ** (`group._id` là chuỗi).
-- Vì vậy component mới phải **tự lấy dữ liệu từ backend Java** bằng `slug` trên URL (`useParams`), và không phụ thuộc prop `group` cũ.
+- Trang nhóm là `src/views/groups/GroupView.vue` (route `/groups/:slug`), lấy dữ liệu từ backend Java bằng `slug` trên URL.
+- Trang này hiện chỉ có tab "Họp". Các phần bài viết, bài tập và thành viên của nhóm nằm **ngoài phạm vi** task này.
 
 ## Việc cần làm
 
-### 1. Thêm tab
-Thêm tab "Họp" vào `Tabs` trong `pages/GroupProfile/index.tsx`, render `GroupProfileMeetings.tsx`. Đặt tab ngay sau tab "Chat".
+### 1. Tab "Họp"
+Trong `GroupView.vue`, tab "Họp" hiện `components/GroupMeetings.vue`. Mục "Các buổi đã họp" tách riêng thành `components/GroupSessions.vue`.
 
 ### 2. Lấy nhóm từ backend Java
-- `getGroupBySlug(slug)` → `{ id, myRole, myStatus }`.
-- Nếu 404 thì hiện "Nhóm này chưa có trên hệ thống mới. Hãy liên hệ quản trị viên."
+- `getGroupBySlug(slug)` → `{ id, myRole, myStatus }` (`IMyGroup` trong `src/interfaces/groups.ts`).
+- Nếu 404 thì hiện "Nhóm này không khả dụng".
+- Người chưa là thành viên thì thấy "Bạn cần là thành viên của nhóm để xem các cuộc họp", không gọi API họp.
 
 ### 3. Nội dung tab
 
@@ -31,9 +32,9 @@ Thêm tab "Họp" vào `Tabs` trong `pages/GroupProfile/index.tsx`, render `Grou
 **Nút dành cho OWNER/TEACHER**
 | Nút | Hành động |
 |---|---|
-| "Bắt đầu họp ngay" | `createMeeting({ groupId })` rồi `navigate('/meet/' + code + '?instant=1')` |
-| "Lên lịch" | Mở `ScheduleMeetingModal` với `defaultGroupId` |
-| "Tạo link họp cố định" | Tạo meeting không có lịch, rồi mở `MeetingLinkModal`. Gợi ý: "Dùng một link cho cả học kỳ" |
+| "Bắt đầu họp ngay" | `createMeeting({ groupId })` rồi `router.push('/meet/' + code + '?instant=1')` |
+| "Lên lịch" | Mở `ScheduleMeetingDialog` với `defaultGroupId` |
+| "Tạo link họp cố định" | Tạo meeting không có lịch, rồi mở `MeetingLinkDialog`. Gợi ý: "Dùng một link cho cả học kỳ" |
 
 **Mục "Sắp tới"** (`findMeetings({ groupId, scope: 'UPCOMING' })`)
 - Mỗi thẻ gồm:
@@ -43,10 +44,10 @@ Thêm tab "Họp" vào `Tabs` trong `pages/GroupProfile/index.tsx`, render `Grou
 - Nếu mình là host: thêm "Sửa" và "Xoá" (có xác nhận).
 
 **Mục "Các buổi đã họp"** (`findGroupSessions(groupId, { page, size: 10 })`)
-- Bảng gồm các cột: Ngày, Giờ bắt đầu–kết thúc, Thời lượng, Số người, Tên cuộc họp. Có phân trang.
-- OWNER/TEACHER có thêm nút "Điểm danh", mở `components/AttendanceModal.tsx`:
+- Bảng gồm các cột: Ngày, Giờ bắt đầu–kết thúc, Thời lượng, Số người, Tên cuộc họp. Nút "Xem thêm" tải trang tiếp theo.
+- OWNER/TEACHER có thêm nút "Điểm danh", mở `src/components/meet/AttendanceDialog.vue`:
   - Bảng: Họ tên, Vào lúc, Rời lúc, Tổng thời gian (phút), Số lần vào.
-  - Nút "Xuất CSV": gọi `exportAttendance` (trả Blob), rồi tải file với tên lấy từ header `Content-Disposition`.
+  - Nút "Xuất CSV": gọi `exportAttendance`, hàm này trả `File` có tên lấy từ header `Content-Disposition`; lưu file bằng `downloadFile` (`src/utils/file.ts`).
 - Để sẵn chỗ cho nút "Bản ghi" (T31), "Bản chép lời" (T51) và "Ghi chú AI" (T52).
 
 ### 4. Cập nhật realtime

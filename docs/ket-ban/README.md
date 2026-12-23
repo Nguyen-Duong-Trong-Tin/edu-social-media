@@ -31,18 +31,18 @@ Giống bộ `edu-social-media/docs/google-meet/`: mỗi task một phiên AI. D
 
 ## Các tính năng còn thiếu, theo thứ tự nên làm sau Kết bạn
 1. **Bài viết và bảng tin:**
-   - chuyển phần đăng bài của FE sang backend Java
+   - nối trang chủ và phần bài viết trên trang hồ sơ với backend Java (hiện là dữ liệu mẫu)
    - thích (cảm xúc), bình luận, chia sẻ
    - trang chủ có bảng tin từ bạn bè và nhóm
-2. **Thông báo:** bảng `notifications` lưu DB, có chuông và danh sách đã đọc/chưa đọc. Thay `NotificationContext` đang gọi backend Node.
+2. **Thông báo:** bảng `notifications` lưu DB, có chuông và danh sách đã đọc/chưa đọc. Chuông trên header của web người dùng hiện chưa mở gì.
 3. **Chat 1-1 và chat nhóm cho người dùng:**
    - API chat hiện chỉ dành cho admin
-   - FE đang dùng socket.io cũ
-   - chuyển sang STOMP, kèm đã xem và đang gõ
+   - web người dùng chưa có trang chat
+   - dùng STOMP, kèm đã xem và đang gõ
 4. **Tài khoản:**
    - quên/đặt lại mật khẩu
    - đăng nhập Google (backend đã có cấu hình nhưng chưa có code)
    - đổi mật khẩu
-5. **Chuyển nốt các trang còn gọi backend Node:** bài viết nhóm, bài tập, chủ đề nhóm.
+5. **Hoàn thiện trang nhóm:** bài viết, bài tập, chủ đề và thành viên. Trang nhóm hiện chỉ có tab "Họp".
 6. **An toàn và kiểm duyệt:** báo cáo bài viết hoặc người dùng; hàng chờ kiểm duyệt trong admin.
 7. **Mở rộng:** theo dõi (follow), hashtag, nhắc tên (@), lưu bài, story, trạng thái online.

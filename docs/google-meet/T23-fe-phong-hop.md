@@ -1,10 +1,10 @@
 # T23 · FE: phòng họp: lưới video, trình bày, thanh điều khiển, rời và kết thúc
 
-> **Repo:** `social-media-fe` · **Cần xong trước:** T22 · **Độ lớn:** L
+> **Repo:** `edu-social-media-frontend` · **Cần xong trước:** T22 · **Độ lớn:** L
 > Dán kèm `00-hop-dong-chung.md`. Xem §2.7, §2.8, §9.2, §9.4, §9.7, §11.2, §11.4.
 
 ## Mục tiêu
-Thay bản tạm `<VideoConference/>` bằng **phòng họp tự viết** theo phong cách Meet:
+Thay bản tạm ở T22 bằng **phòng họp tự viết** theo phong cách Meet:
 - giao diện tối, lưới video
 - làm nổi người đang nói, ghim người
 - trình bày màn hình, đổi bố cục
@@ -14,19 +14,25 @@ Thay bản tạm `<VideoConference/>` bằng **phòng họp tự viết** theo p
 
 ## Việc cần làm
 
-### 1. `room/MeetingRoom.tsx`
-- Dùng `<LiveKitRoom serverUrl token connect audio video options={{ adaptiveStream: true, dynacast: true, publishDefaults: { simulcast: true } }} onDisconnected={(reason) => …}>`.
-- Bên trong có:
-  - `<RoomAudioRenderer />`
-  - `<StartAudio label="Nhấn để bật âm thanh" />`
-  - `LayoutContextProvider` để dùng tính năng ghim
+Các đường dẫn `room/…` dưới đây tính từ `src/views/meet/`.
+
+### 1. `room/MeetingRoom.vue`
+- Tạo `new Room({ adaptiveStream: true, dynacast: true, publishDefaults: { simulcast: true } })` và chia sẻ cho các component con bằng composable `useRoom`.
+- Composable `useRoomConnection` lo việc kết nối:
+  - gọi `room.connect(serverUrl, token)`, rồi bật mic và camera theo lựa chọn ở màn hình chờ
+  - phát tiếng của người khác: gặp `RoomEvent.TrackSubscribed` với track audio thì gọi `track.attach()`
+  - gặp `RoomEvent.Disconnected` thì báo lý do ra ngoài
+  - ngắt kết nối khi component unmount
+- Khi trình duyệt chặn tiếng (`room.canPlaybackAudio = false`): hiện nút "Nhấn để bật âm thanh", bấm thì gọi `room.startAudio()`.
+- Composable `useMeetingUi` giữ những gì chỉ có trên máy mình: panel đang mở, ô đang ghim, bố cục.
 
 ### 2. Giao diện
-- Màu sắc theo §11.4, viết bằng Tailwind. Không dùng `<VideoConference/>`; vẫn được dùng các primitive của `@livekit/components-react`.
-- Tạo các hook dùng chung trong `room/hooks/`:
-  - `useMeetingRoomState()`: parse metadata phòng (§9.4), có giá trị mặc định an toàn.
-  - `useParticipantMeta(p)`: parse metadata participant (§9.2).
-  - `useMyMeetingRole()`.
+- Màu sắc theo §11.4, viết bằng Tailwind.
+- Component tự viết bằng Vue. `@livekit/components-core` chỉ dùng cho phần logic, ví dụ `sortTrackReferences` và `updatePages` để xếp ô video và phân trang.
+- Tạo các composable dùng chung trong `room/composables/`:
+  - `useRoomState()`: parse metadata phòng (§9.4), có giá trị mặc định an toàn.
+  - `useParticipantMeta(() => participant)`: parse metadata participant (§9.2). `useIsSpeaking` và `useConnectionQuality` nằm cùng file `useParticipant.ts`.
+  - `useMyRole()`.
 
 ### 3. Bố cục
 Có menu "Thay đổi bố cục", lựa chọn lưu vào localStorage. Bốn chế độ:
@@ -40,13 +46,13 @@ Có menu "Thay đổi bố cục", lựa chọn lưu vào localStorage. Bốn ch
 
 Có thêm 2 tuỳ chọn: "Ẩn ô không có video" và "Hiển thị chính mình".
 
-### 4. `room/ParticipantTile.tsx`
+### 4. `room/layouts/ParticipantTile.vue`
 - Có video thì hiện video; video của chính mình lật gương.
 - Tắt camera thì hiện avatar tròn: ảnh lấy từ metadata, không có ảnh thì dùng chữ cái đầu trên nền màu (màu tính theo `userId`).
 - Tên ở góc dưới bên trái: hiện "Bạn" với chính mình, thêm "(Người tổ chức)" nếu là HOST.
 - Icon mic tắt.
 - Khi đang nói (`useIsSpeaking`): viền xanh và biểu tượng sóng âm.
-- Icon mạng yếu (`useConnectionQualityIndicator`).
+- Icon mạng yếu (`useConnectionQuality`).
 - Nút ghim xuất hiện khi rê chuột vào.
 - Huy hiệu ✋ nếu metadata có `handRaisedAt`.
 
@@ -58,7 +64,7 @@ Có thêm 2 tuỳ chọn: "Ẩn ô không có video" và "Hiển thị chính m�
   - `allowMicrophone = false` và `allowCamera = false` xử lý tương tự.
   - Đang bật mà bị khoá thì hiện toast, ví dụ "Người tổ chức đã tắt micrô của mọi người".
 
-### 6. `room/ControlBar.tsx`: thanh điều khiển dưới
+### 6. `room/controls/ControlBar.vue`: thanh điều khiển dưới
 **Bên trái:** giờ hiện tại (HH:mm) và mã cuộc họp.
 
 **Ở giữa:**
@@ -86,7 +92,7 @@ Các panel bên phải để trống chờ T24. **Riêng "Chi tiết cuộc họ
   - "Rời cuộc gọi"
   - "Kết thúc cuộc gọi cho mọi người": hỏi xác nhận, rồi gọi `endMeeting`
 
-### 8. `postcall/PostCallScreen.tsx`
+### 8. `src/views/meet/components/PostCallScreen.vue`
 Hiện theo `DisconnectReason`:
 
 | Lý do | Màn hình |
@@ -98,8 +104,8 @@ Hiện theo `DisconnectReason`:
 
 Khi mất mạng, LiveKit tự kết nối lại. Trong lúc đó hiện banner "Đang kết nối lại…", dựa vào `ConnectionState`.
 
-### 9. Modal "Cài đặt"
-- Chọn micrô, loa và camera bằng `MediaDeviceSelect`.
+### 9. Hộp thoại "Cài đặt": `room/overlays/SettingsDialog.vue`
+- Chọn micrô, loa và camera bằng `DeviceField.vue`.
 - Chất lượng video gửi và nhận: Tự động / HD 720p / SD 360p.
 
 ### 10. Phím tắt
@@ -111,7 +117,7 @@ Khi mất mạng, LiveKit tự kết nối lại. Trong lúc đó hiện banner 
 Khi màn hình rộng dưới 768px:
 - lưới tối đa 4 ô
 - thanh điều khiển thu gọn, các nút phụ đưa vào menu "⋮"
-- panel bên phải hiện dạng Drawer kéo từ dưới lên
+- panel bên phải hiện dạng `BottomSheet` kéo từ dưới lên
 
 ## Kiểm tra
 Thử với 3 tab hoặc 2 máy:

@@ -1,6 +1,6 @@
 # T50 · FE: hiệu ứng nền (làm mờ, thay nền) và lọc tiếng ồn
 
-> **Repo:** `social-media-fe` · **Cần xong trước:** T22, T23 · **Độ lớn:** S–M
+> **Repo:** `edu-social-media-frontend` · **Cần xong trước:** T22, T23 · **Độ lớn:** S–M
 > Dán kèm `00-hop-dong-chung.md`. Xem §11.2.
 
 ## Mục tiêu
