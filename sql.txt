@@ -53,6 +53,7 @@ INSERT INTO permissions (name, code, category, created_at, updated_at) VALUES
 ('Lock Users', 'PERM_LOCK_USERS', 'User Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('View Audit Logs', 'PERM_VIEW_AUDIT_LOGS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Restore Data', 'PERM_RESTORE_DATA', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Manage Announcements', 'PERM_MANAGE_ANNOUNCEMENTS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('View Abuse Reports', 'PERM_VIEW_ABUSE_REPORTS', 'Moderation', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Handle Abuse Reports', 'PERM_HANDLE_ABUSE_REPORTS', 'Moderation', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (code) DO NOTHING;

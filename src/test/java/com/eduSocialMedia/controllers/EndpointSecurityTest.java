@@ -81,6 +81,17 @@ class EndpointSecurityTest {
   }
 
   @Test
+  void announcementsAreManagedByAccountsAndReadByUsers() throws ClassNotFoundException {
+    assertThat(endpoints("ClientAnnouncement")).singleElement().satisfies(endpoint -> assertThat(
+        endpoint.getAnnotation(Auth.class).value()).containsExactly(AuthTypeEnum.USER));
+    assertThat(endpoints("AdminAnnouncement")).hasSize(5).allSatisfy(endpoint -> {
+      assertThat(endpoint.getAnnotation(Auth.class).value()).containsExactly(AuthTypeEnum.ACCOUNT);
+      assertThat(endpoint.getAnnotation(Auth.class).permissions())
+          .containsExactly(PermissionCode.MANAGE_ANNOUNCEMENTS);
+    });
+  }
+
+  @Test
   void reportsAreSentByUsersAndReadByAccounts() throws ClassNotFoundException {
     assertThat(endpoints("ClientReport")).singleElement().satisfies(endpoint -> assertThat(
         endpoint.getAnnotation(Auth.class).value()).containsExactly(AuthTypeEnum.USER));
