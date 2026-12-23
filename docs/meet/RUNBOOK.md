@@ -5,7 +5,7 @@ Dành cho người triển khai và trực vận hành. File cấu hình product
 ## 1. Sơ đồ hệ thống
 
 ```
- Trình duyệt ──HTTPS──────────► Vercel (social-media-fe, admin)
+ Trình duyệt ──HTTPS──────────► Vercel (edu-social-media-frontend, edu-social-media-admin)
      │
      ├──HTTPS, WSS /ws────────► api.example.com ─► Nginx ─► Backend :8081 ─► PostgreSQL
      │                                                        │   ▲
@@ -104,11 +104,14 @@ TZ=Asia/Ho_Chi_Minh SPRING_PROFILES_ACTIVE=prod java -jar target/edu-social-medi
 
 ### 3.7 Frontend (Vercel)
 
-| Biến | Giá trị |
-|---|---|
-| `VITE_API_BASE_URL` | `https://api.example.com` |
-| `VITE_WS_URL` | `wss://api.example.com/ws` |
-| `VITE_BACKEND_DOMAIN`, `VITE_BACKEND_V1` | backend Node cũ, bắt buộc là HTTPS |
+Web người dùng là repo `edu-social-media-frontend`, trang quản trị là `edu-social-media-admin`. Mỗi repo là một project Vercel.
+
+| Biến | Repo cần | Giá trị |
+|---|---|---|
+| `VITE_API_BASE_URL` | cả hai | `https://api.example.com` |
+| `VITE_WS_URL` | web người dùng | `wss://api.example.com/ws` |
+
+Địa chỉ của web người dùng phải trùng với `MEETING_FRONTEND_BASE_URL`; địa chỉ của cả hai phải có trong `CORS_ALLOWED_ORIGINS` (mục 4) và `cors.json` của bucket (mục 3.5).
 
 Trang HTTPS không gọi được `ws://` hay `http://`; camera và micro cũng chỉ chạy trên HTTPS. Đổi biến xong phải deploy lại, vì Vite nhúng giá trị lúc build.
 
@@ -182,6 +185,8 @@ select id, egress_id, status, error, created_at from meeting_recordings where st
 
 Đo trên máy dev (Docker trên Mac, 10 nhân). **Chưa đo trên máy chủ thật.** Trước khi phát hành phải làm lại các mục ghi "Chưa thử".
 
+Ngày 23/12/2026 giao diện chuyển từ `social-media-fe` (React) sang `edu-social-media-frontend` (Vue). Trên bản Vue đã chạy lại: tắt LiveKit giữa cuộc họp, kịch bản E2E và phần trình duyệt. Phần bóp mạng bên dưới đo trên bản React, chưa chạy lại; hai bản dùng cùng phiên bản `livekit-client`.
+
 ### Tải
 
 `lk perf load-test`, LiveKit 1.14.1 với `livekit.yaml` production. Máy tạo tải và máy chủ là một, nên mạng không phải giới hạn.
@@ -211,7 +216,7 @@ Phải tạo phòng trước vì `auto_create: false`.
 | Bóp mạng 1600/750 kbps, trễ 150 ms | Đạt: ở lại phòng, khoảng 19 khung/giây |
 | 500 kbps | Đạt: hình của người khác tự giảm từ 640 xuống 320 |
 | 200 kbps, trễ 300 ms | Không rớt, còn khoảng 6 khung/giây |
-| Tắt LiveKit giữa cuộc họp | Đạt: hiện "Đang kết nối lại…", sau khoảng 40 giây chuyển sang "Đã mất kết nối" kèm nút vào lại; API trả 503 |
+| Tắt LiveKit giữa cuộc họp | Đạt: hiện "Đang kết nối lại…", sau khoảng 40-55 giây chuyển sang "Đã mất kết nối" kèm nút vào lại; API trả 503 |
 | Mất webhook | Đạt: job đối soát chạy 2 phút một lần, đóng session 80 giây sau khi phòng LiveKit tan. Phòng tan sau `MEETING_DEPARTURE_TIMEOUT_SECONDS` (120 giây) kể từ khi người cuối rời đi |
 | Giả `X-Forwarded-For` qua `api.conf` | Đạt: vẫn bị chặn sau 5 lần đăng nhập sai |
 
@@ -226,7 +231,7 @@ Chrome DevTools không bóp được WebRTC. Muốn thử tay hãy dùng Network
 | Trình duyệt | Trạng thái |
 |---|---|
 | Chromium (kèm khung hình di động) | Đạt |
-| Firefox | Vào được trang và phòng; **chưa thử được hình, tiếng** (bản tự động trên máy thử không tạo được kết nối WebRTC nào) |
+| Firefox | Các trang, phòng chờ và phòng họp mở được; **chưa thử được hình, tiếng trong phòng** (bản tự động trên máy thử không tạo được kết nối WebRTC nào) |
 | Edge, Safari macOS, Safari iOS, Chrome Android | **Chưa thử** |
 
 ### Chưa thử
