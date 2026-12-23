@@ -156,6 +156,8 @@ public class AdminReportServiceImpl implements AdminReportService {
       detail.setTargetExists(target.exists());
       detail.setIsActive(target.entity().getIsActive());
       detail.setIsOwnerActive(target.owner() == null ? null : target.owner().getIsActive());
+      detail.setOwnerOtherReportCount(target.owner() == null ? null
+          : this.abuseReportRepository.countOthersAboutUser(target.owner().getId(), targetType, targetId));
       detail.setContent(target.content());
       detail.setImages(target.images());
       detail.setVideos(target.videos());

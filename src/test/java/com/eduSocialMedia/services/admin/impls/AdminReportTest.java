@@ -241,6 +241,13 @@ class AdminReportTest extends AdminTestBase {
     assertThat(detail.getOwner().getFullName()).isEqualTo("An");
     assertThat(detail.getIsOwnerActive()).isTrue();
     assertThat(detail.getOpenCount()).isEqualTo(2);
+    assertThat(detail.getOwnerOtherReportCount()).isZero();
+    created(report(chi, ReportTargetEnum.USER_ARTICLE, article.getId(), ReportReasonEnum.SPAM));
+    created(report(chi, ReportTargetEnum.USER, an.getId(), ReportReasonEnum.SPAM));
+    assertThat(data(reportService.findDetail(ReportTargetEnum.GROUP_ARTICLE, groupArticle.getId()))
+        .getOwnerOtherReportCount()).isEqualTo(2);
+    assertThat(data(reportService.findDetail(ReportTargetEnum.USER, an.getId())).getOwnerOtherReportCount())
+        .isEqualTo(4);
     assertThat(detail.getReports()).extracting(item -> item.getReporter().getFullName())
         .containsExactly("Chi", "Bình", "Bình");
     ReportItemDto handled = detail.getReports().getLast();

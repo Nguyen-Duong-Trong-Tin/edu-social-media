@@ -37,6 +37,8 @@ public class ReportDetailDto {
   private String groupName;
   private LocalDateTime targetCreatedAt;
   private long openCount;
+  // Reports about the owner or anything else the owner wrote, handled or not. Null without an owner
+  private Long ownerOtherReportCount;
   // Open ones first, then the newest, at most 100
   private List<ReportItemDto> reports;
 }

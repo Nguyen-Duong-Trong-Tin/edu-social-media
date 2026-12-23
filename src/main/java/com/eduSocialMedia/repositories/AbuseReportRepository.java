@@ -67,6 +67,16 @@ public interface AbuseReportRepository extends JpaRepository<AbuseReportEntity, 
       + " (select a.id from UserArticleEntity a where a.user.id = :userId))")
   long countOpenAboutUser(@Param("userId") Long userId);
 
+  /** Reports, whatever became of them, about the user or an article of the user, except about this target. */
+  @Query("select count(r) from AbuseReportEntity r where not (r.targetType = :targetType and r.targetId = :targetId)"
+      + " and (r.targetType = ReportTargetEnum.USER and r.targetId = :userId"
+      + " or r.targetType = ReportTargetEnum.USER_ARTICLE and r.targetId in"
+      + " (select a.id from UserArticleEntity a where a.user.id = :userId)"
+      + " or r.targetType = ReportTargetEnum.GROUP_ARTICLE and r.targetId in"
+      + " (select a.id from GroupArticleEntity a where a.author.id = :userId))")
+  long countOthersAboutUser(@Param("userId") Long userId, @Param("targetType") ReportTargetEnum targetType,
+      @Param("targetId") Long targetId);
+
   long countByTargetTypeAndTargetIdAndStatus(ReportTargetEnum targetType, Long targetId, ReportStatusEnum status);
 
   /** Open ones first, then the newest. */

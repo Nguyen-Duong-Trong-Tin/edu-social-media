@@ -23,6 +23,7 @@ import com.eduSocialMedia.dtos.groupMembers.AdminGroupMemberResponseDto;
 import com.eduSocialMedia.dtos.groupMembers.GroupMemberFindDto;
 import com.eduSocialMedia.dtos.groupMembers.GroupMemberResponseDto;
 import com.eduSocialMedia.dtos.groupMembers.GroupMemberUpdateDto;
+import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.trash.TrashItemDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.ChatRoomTypeEnum;
@@ -120,6 +121,17 @@ class AdminContentTest extends AdminTestBase {
     data(changeRole(an, GroupMemberRoleEnum.MEMBER));
     assertError(memberService.delete(group.getId(), binh.getId()), 409, "LAST_OWNER");
     data(memberService.delete(group.getId(), an.getId()));
+  }
+
+  @Test
+  void groupsWhereSomebodyWaitsCanBeFound() {
+    GroupFindDto waiting = GroupFindDto.builder().hasPendingMembers(true).name(group.getName()).build();
+    join(an, GroupMemberRoleEnum.OWNER, GroupMemberStatusEnum.APPROVED);
+    assertThat(data(groupService.find(waiting, PAGE)).getItems()).isEmpty();
+
+    join(binh, GroupMemberRoleEnum.MEMBER, GroupMemberStatusEnum.PENDING);
+    assertThat(data(groupService.find(waiting, PAGE)).getItems()).singleElement()
+        .satisfies(item -> assertThat(item.getId()).isEqualTo(group.getId()));
   }
 
   @Test

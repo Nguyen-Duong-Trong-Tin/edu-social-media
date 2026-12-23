@@ -16,4 +16,7 @@ public class GroupFindDto {
   private Boolean isActive;
   private Long groupTopicId;
   private String groupTopicName;
+
+  // Only for admins: groups where somebody waits for approval
+  private Boolean hasPendingMembers;
 }

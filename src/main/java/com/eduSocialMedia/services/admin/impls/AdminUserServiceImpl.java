@@ -66,7 +66,7 @@ import com.eduSocialMedia.utils.TokenVersionUtil;
 
 @Service("adminUserServiceImpl")
 public class AdminUserServiceImpl implements AdminUserService {
-  private static final Set<String> SORTABLE = Set.of("createdAt", "fullName");
+  private static final Set<String> SORTABLE = Set.of("createdAt", "fullName", "lockedUntil");
   private static final int EXPORT_LIMIT = 10_000;
   private static final DateTimeFormatter EXPORT_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 

@@ -79,6 +79,7 @@ public class ClientGroupServiceImpl implements ClientGroupService {
       Pageable pageable) {
     // Users never see hidden groups, whatever they ask for
     query.setIsActive(true);
+    query.setHasPendingMembers(null);
     Specification<GroupEntity> spec = this.groupRepository.hasCriteria(query);
     Page<GroupEntity> groupPage = this.groupRepository.findAll(spec, pageable);
 
