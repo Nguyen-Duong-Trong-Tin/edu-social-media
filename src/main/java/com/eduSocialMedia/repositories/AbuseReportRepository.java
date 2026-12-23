@@ -40,6 +40,7 @@ public interface AbuseReportRepository extends JpaRepository<AbuseReportEntity, 
    * One row per target, the most reported first, then whoever has waited the longest.
    *
    * @param targetType null for any
+   * @param ownerId 0 for any, otherwise only what is about this user or one of the user's articles
    */
   @Query(value = """
       select r.target_type as targetType, r.target_id as targetId, count(*) as reportCount,
@@ -47,24 +48,37 @@ public interface AbuseReportRepository extends JpaRepository<AbuseReportEntity, 
         max(r.created_at) as lastReportedAt
       from abuse_reports r
       where r.status = :status and (cast(:targetType as varchar) is null or r.target_type = :targetType)
+        and (:ownerId = 0 or (r.target_type = 'USER' and r.target_id = :ownerId
+          or r.target_type = 'USER_ARTICLE' and r.target_id in
+            (select a.id from user_articles a where a.user_id = :ownerId)
+          or r.target_type = 'GROUP_ARTICLE' and r.target_id in
+            (select a.id from group_articles a where a.author_id = :ownerId)))
       group by r.target_type, r.target_id
       order by count(*) desc, min(r.created_at) asc, r.target_type asc, r.target_id asc
       """, countQuery = """
       select count(*) from (select distinct r.target_type, r.target_id from abuse_reports r
-        where r.status = :status and (cast(:targetType as varchar) is null or r.target_type = :targetType)) targets
+        where r.status = :status and (cast(:targetType as varchar) is null or r.target_type = :targetType)
+        and (:ownerId = 0 or (r.target_type = 'USER' and r.target_id = :ownerId
+          or r.target_type = 'USER_ARTICLE' and r.target_id in
+            (select a.id from user_articles a where a.user_id = :ownerId)
+          or r.target_type = 'GROUP_ARTICLE' and r.target_id in
+            (select a.id from group_articles a where a.author_id = :ownerId)))) targets
       """, nativeQuery = true)
-  Page<QueueRow> findQueue(@Param("status") String status, @Param("targetType") String targetType, Pageable pageable);
+  Page<QueueRow> findQueue(@Param("status") String status, @Param("targetType") String targetType,
+      @Param("ownerId") long ownerId, Pageable pageable);
 
   /** How many targets have open reports, i.e. the length of the queue. */
   @Query(value = "select count(*) from (select distinct r.target_type, r.target_id from abuse_reports r"
       + " where r.status = 'OPEN') targets", nativeQuery = true)
   long countOpenTargets();
 
-  /** Open reports about the user or one of the user's own articles. */
+  /** Open reports about the user or one of the user's articles, also those in groups. */
   @Query("select count(r) from AbuseReportEntity r where r.status = ReportStatusEnum.OPEN"
       + " and (r.targetType = ReportTargetEnum.USER and r.targetId = :userId"
       + " or r.targetType = ReportTargetEnum.USER_ARTICLE and r.targetId in"
-      + " (select a.id from UserArticleEntity a where a.user.id = :userId))")
+      + " (select a.id from UserArticleEntity a where a.user.id = :userId)"
+      + " or r.targetType = ReportTargetEnum.GROUP_ARTICLE and r.targetId in"
+      + " (select a.id from GroupArticleEntity a where a.author.id = :userId))")
   long countOpenAboutUser(@Param("userId") Long userId);
 
   /** Reports, whatever became of them, about the user or an article of the user, except about this target. */

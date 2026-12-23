@@ -17,9 +17,10 @@ public interface AdminReportService {
    * One item per target, not per report.
    *
    * @param targetType null for any
+   * @param ownerId null for any, otherwise only what is about this user or one of the user's articles
    */
   ResponseEntity<ResponseDto<ResponseSpecification<ReportQueueItemDto>>> findQueue(ReportStatusEnum status,
-      ReportTargetEnum targetType, Pageable pageable);
+      ReportTargetEnum targetType, Long ownerId, Pageable pageable);
 
   ResponseEntity<ResponseDto<ReportCountDto>> countOpen();
 

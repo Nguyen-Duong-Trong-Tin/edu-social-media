@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import com.eduSocialMedia.AdminTestBase;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
+import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.reports.ReportCreateDto;
 import com.eduSocialMedia.dtos.reports.ReportDetailDto;
 import com.eduSocialMedia.dtos.reports.ReportHandleDto;
@@ -128,6 +129,26 @@ class AdminReportTest extends AdminTestBase {
     assertThat(queue(ReportStatusEnum.OPEN, ReportTargetEnum.USER_ARTICLE).stream()
         .map(ReportQueueItemDto::getTargetId).filter(mine::contains))
         .containsExactly(third.getId(), article.getId(), second.getId());
+  }
+
+  @Test
+  void theQueueOfOneUserHasTheUserAndAllOfTheirArticles() {
+    GroupEntity group = createGroup("Nhóm " + UUID.randomUUID());
+    join(group, an, GroupMemberRoleEnum.MEMBER);
+    join(group, binh, GroupMemberRoleEnum.MEMBER);
+    GroupArticleEntity groupArticle = createGroupArticle(group, an);
+    created(report(binh, ReportTargetEnum.USER, an.getId(), ReportReasonEnum.SPAM));
+    created(report(binh, ReportTargetEnum.USER_ARTICLE, article.getId(), ReportReasonEnum.SPAM));
+    created(report(binh, ReportTargetEnum.GROUP_ARTICLE, groupArticle.getId(), ReportReasonEnum.SPAM));
+    created(report(binh, ReportTargetEnum.USER, chi.getId(), ReportReasonEnum.SPAM));
+
+    ResponseSpecification<ReportQueueItemDto> queue = data(
+        reportService.findQueue(ReportStatusEnum.OPEN, null, an.getId(), PageRequest.of(0, 2)));
+
+    assertThat(queue.getItems()).extracting(ReportQueueItemDto::getTargetType)
+        .containsExactly(ReportTargetEnum.USER, ReportTargetEnum.USER_ARTICLE);
+    assertThat(queue.getTotalItems()).isEqualTo(3);
+    assertThat(data(userService.findSummary(an.getId())).getOpenReportCount()).isEqualTo(3);
   }
 
   @Test
@@ -343,7 +364,7 @@ class AdminReportTest extends AdminTestBase {
   }
 
   private List<ReportQueueItemDto> queue(ReportStatusEnum status, ReportTargetEnum type) {
-    return data(reportService.findQueue(status, type, PageRequest.of(0, 50))).getItems();
+    return data(reportService.findQueue(status, type, null, PageRequest.of(0, 50))).getItems();
   }
 
   private ReportQueueItemDto queueItem(ReportStatusEnum status, ReportTargetEnum type, Long id) {

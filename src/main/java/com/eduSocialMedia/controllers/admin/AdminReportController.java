@@ -38,8 +38,9 @@ public class AdminReportController {
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_ABUSE_REPORTS)
   public ResponseEntity<ResponseDto<ResponseSpecification<ReportQueueItemDto>>> findQueue(
       @RequestParam(defaultValue = "OPEN") ReportStatusEnum status,
-      @RequestParam(required = false) ReportTargetEnum targetType, Pageable pageable) {
-    return this.reportService.findQueue(status, targetType, pageable);
+      @RequestParam(required = false) ReportTargetEnum targetType,
+      @RequestParam(required = false) Long ownerId, Pageable pageable) {
+    return this.reportService.findQueue(status, targetType, ownerId, pageable);
   }
 
   @GetMapping("/open-count")

@@ -94,9 +94,9 @@ public class AdminReportServiceImpl implements AdminReportService {
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<ResponseSpecification<ReportQueueItemDto>>> findQueue(ReportStatusEnum status,
-      ReportTargetEnum targetType, Pageable pageable) {
+      ReportTargetEnum targetType, Long ownerId, Pageable pageable) {
     Page<QueueRow> page = this.abuseReportRepository.findQueue(status.name(),
-        targetType == null ? null : targetType.name(), QueryUtil.unsorted(pageable));
+        targetType == null ? null : targetType.name(), ownerId == null ? 0 : ownerId, QueryUtil.unsorted(pageable));
 
     Map<ReportTargetEnum, Map<Long, Target>> targets = new EnumMap<>(ReportTargetEnum.class);
     page.getContent().stream()
