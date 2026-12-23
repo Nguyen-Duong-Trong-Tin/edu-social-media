@@ -63,6 +63,16 @@ public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpec
       + " and u.lockedUntil <= :now")
   int unlockExpired(@Param("id") Long id, @Param("now") LocalDateTime now);
 
+  /** Locked ones too. For the pattern see QueryUtil.containsPattern. */
+  @Query("select u from UserEntity u where u.isDeleted = false"
+      + " and (u.fullName ilike :pattern escape '!' or u.email ilike :pattern escape '!')"
+      + " order by u.fullName asc, u.id asc")
+  List<UserEntity> searchForAdmin(@Param("pattern") String pattern, Limit limit);
+
+  @Query("select count(u) from UserEntity u where u.isDeleted = false and u.isActive = false"
+      + " and u.lockedUntil > :now and u.lockedUntil <= :until")
+  long countLocksEnding(@Param("now") LocalDateTime now, @Param("until") LocalDateTime until);
+
   /**
    * Active, not deleted users other than excludedId whose full name matches namePattern (case-insensitive LIKE,
    * escaped with '!') or whose email equals email (already lower-cased), ordered by name. Leaves out whoever has a

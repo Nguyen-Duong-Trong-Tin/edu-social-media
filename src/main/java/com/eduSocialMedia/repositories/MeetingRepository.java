@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -52,6 +53,11 @@ public interface MeetingRepository extends JpaRepository<MeetingEntity, Long>, J
   @Modifying
   @Query("update MeetingEntity m set m.reminderSentAt = :now where m.id = :id and m.reminderSentAt is null")
   int markReminderSent(@Param("id") Long id, @Param("now") LocalDateTime now);
+
+  /** For the pattern see QueryUtil.containsPattern. */
+  @Query("select m from MeetingEntity m where m.isDeleted = false"
+      + " and (m.title ilike :pattern escape '!' or m.code ilike :pattern escape '!') order by m.id desc")
+  List<MeetingEntity> searchForAdmin(@Param("pattern") String pattern, Limit limit);
 
   long countByHostIdAndIsDeletedFalse(Long hostId);
 

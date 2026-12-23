@@ -55,6 +55,11 @@ public interface GroupMemberRepository extends JpaRepository<GroupMemberEntity, 
   List<GroupMemberEntity> findAllWithGroupByUserIdAndStatus(@Param("userId") Long userId,
       @Param("status") GroupMemberStatusEnum status);
 
+  /** Everybody who waits to be let into a group, whichever it is. */
+  @Query("select count(gm) from GroupMemberEntity gm where gm.status = GroupMemberStatusEnum.PENDING"
+      + " and gm.group.isDeleted = false and gm.user.isDeleted = false")
+  long countPending();
+
   /** The owners of all these groups, whoever joined first comes first. */
   @Query("select gm from GroupMemberEntity gm join fetch gm.user where gm.group.id in :groupIds"
       + " and gm.role = GroupMemberRoleEnum.OWNER and gm.status = GroupMemberStatusEnum.APPROVED order by gm.id asc")

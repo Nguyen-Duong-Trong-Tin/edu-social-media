@@ -1,7 +1,9 @@
 package com.eduSocialMedia.repositories;
 
+import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -37,6 +39,11 @@ public interface GroupRepository extends JpaRepository<GroupEntity, Long>, JpaSp
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select g from GroupEntity g where g.id = :id and g.isDeleted = false")
   Optional<GroupEntity> lockById(@Param("id") Long id);
+
+  /** Hidden ones too. For the pattern see QueryUtil.containsPattern. */
+  @Query("select g from GroupEntity g join fetch g.groupTopic where g.isDeleted = false"
+      + " and g.name ilike :pattern escape '!' order by g.name asc, g.id asc")
+  List<GroupEntity> searchForAdmin(@Param("pattern") String pattern, Limit limit);
 
   // Every response names them
   @Override

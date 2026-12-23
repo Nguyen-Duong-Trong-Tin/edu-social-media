@@ -121,6 +121,7 @@ class EndpointSecurityTest {
     assertThat(withoutPermission).containsExactlyInAnyOrder("AdminAuthController.login",
         "AdminAuthController.refreshToken", "AdminAuthController.me", "AdminAuthController.verifyToken",
         "AdminAuthController.logout", "AdminAuthController.updateProfile", "AdminAuthController.changePassword",
+        "AdminOverviewController.find", "AdminSearchController.search",
         "AdminUserController.bulk", "AdminUserArticleController.bulk", "AdminGroupArticleController.bulk",
         // The menu of the admin app, and an unfinished endpoint that AuthInterceptor refuses
         "AdminSettingSidebarLinkController.find", "AdminSettingSidebarLinkController.findById",

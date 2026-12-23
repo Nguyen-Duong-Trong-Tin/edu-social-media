@@ -20,6 +20,10 @@ public class MeetingTimeUtil {
     this.timezone = ZoneId.of(timezone);
   }
 
+  public ZoneId getTimezone() {
+    return this.timezone;
+  }
+
   public ZonedDateTime atZone(LocalDateTime time) {
     return time.atZone(this.timezone);
   }
