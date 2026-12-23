@@ -1,5 +1,7 @@
 package com.eduSocialMedia.repositories;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -25,6 +27,10 @@ public interface GroupArticleRepository extends JpaRepository<GroupArticleEntity
   @Query("select e from GroupArticleEntity e where e.id = :id and e.isDeleted = false and e.isActive = true"
       + " and e.group.isDeleted = false and e.group.isActive = true")
   Optional<GroupArticleEntity> findVisibleById(@Param("id") Long id);
+
+  /** Deleted ones too. */
+  @Query("select e from GroupArticleEntity e join fetch e.group left join fetch e.author where e.id in :ids")
+  List<GroupArticleEntity> findAllWithGroupAndAuthorByIds(@Param("ids") Collection<Long> ids);
 
   // Every response names them
   @Override

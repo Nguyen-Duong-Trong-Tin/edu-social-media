@@ -43,6 +43,7 @@ import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.enums.GroupMemberStatusEnum;
 import com.eduSocialMedia.enums.UserUploadTypeEnum;
+import com.eduSocialMedia.repositories.AbuseReportRepository;
 import com.eduSocialMedia.repositories.AccountRepository;
 import com.eduSocialMedia.repositories.GroupMemberRepository;
 import com.eduSocialMedia.repositories.GroupTaskSubmissionRepository;
@@ -84,13 +85,15 @@ public class AdminUserServiceImpl implements AdminUserService {
   private final UserArticleRepository userArticleRepository;
   private final GroupTaskSubmissionRepository groupTaskSubmissionRepository;
   private final MeetingRepository meetingRepository;
+  private final AbuseReportRepository abuseReportRepository;
 
   AdminUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService, UserRepository userRepository,
       PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
       FriendshipUtil friendshipUtil, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil,
       TransactionTemplate transactionTemplate, AccountRepository accountRepository,
       GroupMemberRepository groupMemberRepository, UserArticleRepository userArticleRepository,
-      GroupTaskSubmissionRepository groupTaskSubmissionRepository, MeetingRepository meetingRepository) {
+      GroupTaskSubmissionRepository groupTaskSubmissionRepository, MeetingRepository meetingRepository,
+      AbuseReportRepository abuseReportRepository) {
     this.userConverter = userConverter;
     this.cloudinaryService = cloudinaryService;
     this.userRepository = userRepository;
@@ -106,6 +109,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     this.userArticleRepository = userArticleRepository;
     this.groupTaskSubmissionRepository = groupTaskSubmissionRepository;
     this.meetingRepository = meetingRepository;
+    this.abuseReportRepository = abuseReportRepository;
   }
 
   @Override
@@ -275,6 +279,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         .articleCount(this.userArticleRepository.countByUserIdAndIsDeletedFalse(id))
         .submissionCount(this.groupTaskSubmissionRepository.countByUserIdAndIsDeletedFalse(id))
         .hostedMeetingCount(this.meetingRepository.countByHostIdAndIsDeletedFalse(id))
+        .openReportCount(this.abuseReportRepository.countOpenAboutUser(id))
         .build());
   }
 

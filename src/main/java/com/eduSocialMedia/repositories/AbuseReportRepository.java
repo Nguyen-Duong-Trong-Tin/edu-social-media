@@ -1,0 +1,87 @@
+package com.eduSocialMedia.repositories;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.eduSocialMedia.enums.ReportStatusEnum;
+import com.eduSocialMedia.enums.ReportTargetEnum;
+import com.eduSocialMedia.repositories.entities.AbuseReportEntity;
+
+import jakarta.persistence.LockModeType;
+
+public interface AbuseReportRepository extends JpaRepository<AbuseReportEntity, Long> {
+  /** All reports about the same target. */
+  interface QueueRow {
+    String getTargetType();
+
+    Long getTargetId();
+
+    long getReportCount();
+
+    String getTopReason();
+
+    LocalDateTime getFirstReportedAt();
+
+    LocalDateTime getLastReportedAt();
+  }
+
+  boolean existsByReporterIdAndTargetTypeAndTargetIdAndStatus(Long reporterId, ReportTargetEnum targetType,
+      Long targetId, ReportStatusEnum status);
+
+  /**
+   * One row per target, the most reported first, then whoever has waited the longest.
+   *
+   * @param targetType null for any
+   */
+  @Query(value = """
+      select r.target_type as targetType, r.target_id as targetId, count(*) as reportCount,
+        mode() within group (order by r.reason) as topReason, min(r.created_at) as firstReportedAt,
+        max(r.created_at) as lastReportedAt
+      from abuse_reports r
+      where r.status = :status and (cast(:targetType as varchar) is null or r.target_type = :targetType)
+      group by r.target_type, r.target_id
+      order by count(*) desc, min(r.created_at) asc, r.target_type asc, r.target_id asc
+      """, countQuery = """
+      select count(*) from (select distinct r.target_type, r.target_id from abuse_reports r
+        where r.status = :status and (cast(:targetType as varchar) is null or r.target_type = :targetType)) targets
+      """, nativeQuery = true)
+  Page<QueueRow> findQueue(@Param("status") String status, @Param("targetType") String targetType, Pageable pageable);
+
+  /** How many targets have open reports, i.e. the length of the queue. */
+  @Query(value = "select count(*) from (select distinct r.target_type, r.target_id from abuse_reports r"
+      + " where r.status = 'OPEN') targets", nativeQuery = true)
+  long countOpenTargets();
+
+  /** Open reports about the user or one of the user's own articles. */
+  @Query("select count(r) from AbuseReportEntity r where r.status = ReportStatusEnum.OPEN"
+      + " and (r.targetType = ReportTargetEnum.USER and r.targetId = :userId"
+      + " or r.targetType = ReportTargetEnum.USER_ARTICLE and r.targetId in"
+      + " (select a.id from UserArticleEntity a where a.user.id = :userId))")
+  long countOpenAboutUser(@Param("userId") Long userId);
+
+  long countByTargetTypeAndTargetIdAndStatus(ReportTargetEnum targetType, Long targetId, ReportStatusEnum status);
+
+  /** Open ones first, then the newest. */
+  @Query("select r from AbuseReportEntity r join fetch r.reporter"
+      + " where r.targetType = :targetType and r.targetId = :targetId"
+      + " order by case when r.status = ReportStatusEnum.OPEN then 0 else 1 end, r.id desc")
+  List<AbuseReportEntity> findAllAbout(@Param("targetType") ReportTargetEnum targetType,
+      @Param("targetId") Long targetId, Limit limit);
+
+  /**
+   * Locks the open reports until the transaction ends. Of two admins who handle them at the same time, the second waits
+   * and then finds none.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select r from AbuseReportEntity r where r.targetType = :targetType and r.targetId = :targetId"
+      + " and r.status = ReportStatusEnum.OPEN order by r.id asc")
+  List<AbuseReportEntity> lockOpen(@Param("targetType") ReportTargetEnum targetType, @Param("targetId") Long targetId);
+}

@@ -81,6 +81,15 @@ class EndpointSecurityTest {
   }
 
   @Test
+  void reportsAreSentByUsersAndReadByAccounts() throws ClassNotFoundException {
+    assertThat(endpoints("ClientReport")).singleElement().satisfies(endpoint -> assertThat(
+        endpoint.getAnnotation(Auth.class).value()).containsExactly(AuthTypeEnum.USER));
+    assertThat(endpoints("AdminReport")).hasSize(4).allSatisfy(endpoint -> assertThat(
+        endpoint.getAnnotation(Auth.class).permissions()).containsExactly(endpoint.getName().equals("handle")
+            ? PermissionCode.HANDLE_ABUSE_REPORTS : PermissionCode.VIEW_ABUSE_REPORTS));
+  }
+
+  @Test
   void theTrashNeedsItsOwnPermission() throws ClassNotFoundException {
     assertThat(endpoints("AdminTrash")).hasSize(2).allSatisfy(endpoint -> assertThat(
         endpoint.getAnnotation(Auth.class).permissions()).containsExactly(PermissionCode.RESTORE_DATA));

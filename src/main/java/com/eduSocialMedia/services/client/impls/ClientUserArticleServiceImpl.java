@@ -16,24 +16,23 @@ import com.eduSocialMedia.dtos.userArticles.ClientUserArticleCreateDto;
 import com.eduSocialMedia.dtos.userArticles.ClientUserArticleUpdateDto;
 import com.eduSocialMedia.dtos.userArticles.UserArticleFindDto;
 import com.eduSocialMedia.dtos.userArticles.UserArticleResponseDto;
-import com.eduSocialMedia.enums.UserArticleStatusEnum;
 import com.eduSocialMedia.repositories.UserArticleRepository;
 import com.eduSocialMedia.repositories.entities.UserArticleEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.client.ClientUserArticleService;
-import com.eduSocialMedia.utils.FriendshipUtil;
+import com.eduSocialMedia.utils.UserArticleAccessUtil;
 
 @Service
 public class ClientUserArticleServiceImpl implements ClientUserArticleService {
   private final UserArticleConverter userArticleConverter;
   private final UserArticleRepository userArticleRepository;
-  private final FriendshipUtil friendshipUtil;
+  private final UserArticleAccessUtil userArticleAccessUtil;
 
   ClientUserArticleServiceImpl(UserArticleConverter userArticleConverter, UserArticleRepository userArticleRepository,
-      FriendshipUtil friendshipUtil) {
+      UserArticleAccessUtil userArticleAccessUtil) {
     this.userArticleConverter = userArticleConverter;
     this.userArticleRepository = userArticleRepository;
-    this.friendshipUtil = friendshipUtil;
+    this.userArticleAccessUtil = userArticleAccessUtil;
   }
 
   @Override
@@ -110,25 +109,11 @@ public class ClientUserArticleServiceImpl implements ClientUserArticleService {
   public ResponseEntity<ResponseDto<UserArticleResponseDto>> findById(Long id, UserEntity me) {
     UserArticleEntity entity = this.userArticleRepository.findByIdAndIsDeletedFalse(id).orElse(null);
     // An article that is not shared with me is reported as missing, same as in find
-    if (entity == null || !isVisibleTo(entity, me)) {
+    if (entity == null || !this.userArticleAccessUtil.isVisibleTo(entity, me)) {
       return ResponseDto.notFound("User article not found");
     }
 
     UserArticleResponseDto responseDto = this.userArticleConverter.toUserArticleResponseDto(entity);
     return ResponseDto.success(responseDto);
-  }
-
-  private boolean isVisibleTo(UserArticleEntity entity, UserEntity me) {
-    Long ownerId = entity.getUser().getId();
-    if (ownerId.equals(me.getId())) {
-      return true;
-    }
-    if (!Boolean.TRUE.equals(entity.getIsActive())) {
-      return false;
-    }
-    boolean isShared = entity.getStatus() == UserArticleStatusEnum.PUBLIC
-        || entity.getStatus() == UserArticleStatusEnum.FRIENDS
-            && this.friendshipUtil.areFriends(me.getId(), ownerId);
-    return isShared && !this.friendshipUtil.isBlockedEitherWay(me.getId(), ownerId);
   }
 }

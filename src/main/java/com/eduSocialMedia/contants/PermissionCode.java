@@ -57,6 +57,10 @@ public final class PermissionCode {
   public static final String RESTORE_DATA = "PERM_RESTORE_DATA";
   public static final String EXPORT_DATA = "PERM_EXPORT_DATA";
 
+  // What users report, not to be confused with the statistics of PERM_VIEW_REPORTS
+  public static final String VIEW_ABUSE_REPORTS = "PERM_VIEW_ABUSE_REPORTS";
+  public static final String HANDLE_ABUSE_REPORTS = "PERM_HANDLE_ABUSE_REPORTS";
+
   private PermissionCode() {
   }
 }
