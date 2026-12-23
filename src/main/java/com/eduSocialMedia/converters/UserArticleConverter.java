@@ -30,6 +30,7 @@ public class UserArticleConverter {
     UserArticleResponseDto responseDto = this.modelMapper.map(entity, UserArticleResponseDto.class);
     if (entity.getUser() != null) {
       responseDto.setUserId(entity.getUser().getId());
+      responseDto.setUserFullName(entity.getUser().getFullName());
     }
     return responseDto;
   }

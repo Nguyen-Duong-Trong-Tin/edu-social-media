@@ -26,6 +26,7 @@ public class GroupConverter {
     GroupResponseDto responseDto = this.modelMapper.map(groupEntity, GroupResponseDto.class);
     if (groupEntity.getGroupTopic() != null) {
       responseDto.setGroupTopicId(groupEntity.getGroupTopic().getId());
+      responseDto.setGroupTopicName(groupEntity.getGroupTopic().getName());
     }
     return responseDto;
   }

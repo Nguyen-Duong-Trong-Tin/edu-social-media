@@ -19,15 +19,38 @@ public interface GroupMemberRepository extends JpaRepository<GroupMemberEntity, 
 
   List<GroupMemberEntity> findAllByGroupIdOrderByIdAsc(Long groupId);
 
+  long countByGroupIdAndRoleAndStatus(Long groupId, GroupMemberRoleEnum role, GroupMemberStatusEnum status);
+
+  long countByGroupIdAndStatus(Long groupId, GroupMemberStatusEnum status);
+
+  /**
+   * Members that are not deleted, those who wait for approval first, then owners and teachers. A null role or status
+   * means any.
+   *
+   * @param pattern for the name or the email, case-insensitive LIKE escaped with '!'
+   */
+  @Query(value = "select gm from GroupMemberEntity gm join fetch gm.user u where gm.group.id = :groupId"
+      + " and u.isDeleted = false and (:role is null or gm.role = :role) and (:status is null or gm.status = :status)"
+      + " and (u.fullName ilike :pattern escape '!' or u.email ilike :pattern escape '!')"
+      + " order by case when gm.status = GroupMemberStatusEnum.PENDING then 0 else 1 end,"
+      + " case gm.role when GroupMemberRoleEnum.OWNER then 0 when GroupMemberRoleEnum.TEACHER then 1 else 2 end,"
+      + " u.fullName asc, gm.id asc",
+      countQuery = "select count(gm) from GroupMemberEntity gm join gm.user u where gm.group.id = :groupId"
+          + " and u.isDeleted = false and (:role is null or gm.role = :role)"
+          + " and (:status is null or gm.status = :status)"
+          + " and (u.fullName ilike :pattern escape '!' or u.email ilike :pattern escape '!')")
+  Page<GroupMemberEntity> findPage(@Param("groupId") Long groupId, @Param("pattern") String pattern,
+      @Param("role") GroupMemberRoleEnum role, @Param("status") GroupMemberStatusEnum status, Pageable pageable);
+
   boolean existsByGroupIdAndUserIdAndStatusAndRoleIn(Long groupId, Long userId, GroupMemberStatusEnum status,
       Collection<GroupMemberRoleEnum> roles);
 
   /**
-   * The user's memberships with that status in groups that are not deleted, group fetched in the same query,
-   * ordered by group name.
+   * The user's memberships with that status in groups that are neither deleted nor hidden, group fetched in the same
+   * query, ordered by group name.
    */
   @Query("select gm from GroupMemberEntity gm join fetch gm.group g"
-      + " where gm.user.id = :userId and gm.status = :status and g.isDeleted = false"
+      + " where gm.user.id = :userId and gm.status = :status and g.isDeleted = false and g.isActive = true"
       + " order by g.name asc, g.id asc")
   List<GroupMemberEntity> findAllWithGroupByUserIdAndStatus(@Param("userId") Long userId,
       @Param("status") GroupMemberStatusEnum status);

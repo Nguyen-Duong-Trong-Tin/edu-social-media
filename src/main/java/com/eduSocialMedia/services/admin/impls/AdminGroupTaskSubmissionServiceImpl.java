@@ -1,6 +1,5 @@
 package com.eduSocialMedia.services.admin.impls;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -13,13 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.eduSocialMedia.converters.GroupTaskSubmissionConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
-import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionCreateDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionFindDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionResponseDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionUpdateDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
-import com.eduSocialMedia.enums.GroupTaskSubmissionStatusEnum;
 import com.eduSocialMedia.repositories.GroupTaskRepository;
 import com.eduSocialMedia.repositories.GroupTaskSubmissionRepository;
 import com.eduSocialMedia.repositories.UserRepository;
@@ -73,41 +70,6 @@ public class AdminGroupTaskSubmissionServiceImpl implements AdminGroupTaskSubmis
       counter++;
     }
     return slug;
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> create(GroupTaskSubmissionCreateDto createDto) {
-    GroupTaskEntity groupTaskEntity = this.groupTaskRepository.findByIdAndIsDeletedFalse(createDto.getGroupTaskId())
-        .orElse(null);
-    if (groupTaskEntity == null) {
-      return ResponseDto.notFound("Group task not found");
-    }
-
-    UserEntity userEntity = this.userRepository.findByIdAndIsDeletedFalse(createDto.getUserId()).orElse(null);
-    if (userEntity == null) {
-      return ResponseDto.notFound("User not found");
-    }
-
-    if (this.groupTaskSubmissionRepository.existsByGroupTaskIdAndUserIdAndIsDeletedFalse(groupTaskEntity.getId(),
-        userEntity.getId())) {
-      return ResponseDto.badRequest(List.of("User already has a submission for this task"));
-    }
-
-    GroupTaskSubmissionEntity groupTaskSubmissionEntity = this.groupTaskSubmissionConverter
-        .toGroupTaskSubmissionEntity(createDto);
-    groupTaskSubmissionEntity.setGroupTask(groupTaskEntity);
-    groupTaskSubmissionEntity.setUser(userEntity);
-    groupTaskSubmissionEntity.setSlug(generateUniqueSlug(createDto.getName()));
-    boolean late = groupTaskEntity.getDeadline() != null && LocalDateTime.now().isAfter(groupTaskEntity.getDeadline());
-    groupTaskSubmissionEntity.setStatus(late ? GroupTaskSubmissionStatusEnum.LATE
-        : GroupTaskSubmissionStatusEnum.SUBMITTED);
-
-    groupTaskSubmissionEntity = this.groupTaskSubmissionRepository.save(groupTaskSubmissionEntity);
-
-    GroupTaskSubmissionResponseDto responseDto = this.groupTaskSubmissionConverter
-        .toGroupTaskSubmissionResponseDto(groupTaskSubmissionEntity);
-    return ResponseDto.created(responseDto);
   }
 
   @Override

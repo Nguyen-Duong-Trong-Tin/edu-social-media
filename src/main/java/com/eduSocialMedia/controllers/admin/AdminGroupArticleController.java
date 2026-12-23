@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.eduSocialMedia.annotations.Auth;
 import com.eduSocialMedia.contants.PermissionCode;
+import com.eduSocialMedia.dtos.BulkResultDto;
+import com.eduSocialMedia.dtos.ContentBulkDto;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleCreateDto;
@@ -40,6 +42,13 @@ public class AdminGroupArticleController {
   public ResponseEntity<ResponseDto<GroupArticleResponseDto>> create(
       @Valid @RequestBody GroupArticleCreateDto createDto) {
     return this.groupArticleService.create(createDto);
+  }
+
+  // The permission depends on the action: the service checks it
+  @PostMapping("/bulk")
+  @Auth({ AuthTypeEnum.ACCOUNT })
+  public ResponseEntity<ResponseDto<BulkResultDto>> bulk(@Valid @RequestBody ContentBulkDto contentBulkDto) {
+    return this.groupArticleService.bulk(contentBulkDto);
   }
 
   @PatchMapping("/{id}")

@@ -15,7 +15,6 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
-import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
 import com.eduSocialMedia.dtos.groups.MyGroupResponseDto;
 import com.eduSocialMedia.enums.GroupMemberRoleEnum;
 import com.eduSocialMedia.enums.GroupMemberStatusEnum;
@@ -75,56 +74,11 @@ public class ClientGroupServiceImpl implements ClientGroupService {
   }
 
   @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<GroupResponseDto>> update(Long id, GroupUpdateDto groupUpdateDto) {
-    GroupEntity groupEntity = this.groupRepository.findByIdAndIsDeletedFalse(id).orElse(null);
-    if (groupEntity == null) {
-      return ResponseDto.notFound("Group not found");
-    }
-
-    if (groupUpdateDto.getName() != null && !groupUpdateDto.getName().trim().isEmpty()
-        && !groupUpdateDto.getName().equals(groupEntity.getName())) {
-      GroupEntity nameExists = this.groupRepository.findByNameAndIsDeletedFalse(groupUpdateDto.getName()).orElse(null);
-      if (nameExists != null) {
-        return ResponseDto.badRequest(List.of("Group name already exists"));
-      }
-      groupEntity.setSlug(generateUniqueSlug(groupUpdateDto.getName()));
-    }
-
-    if (groupUpdateDto.getGroupTopicId() != null) {
-      GroupTopicEntity groupTopic = this.groupTopicRepository.findById(groupUpdateDto.getGroupTopicId()).orElse(null);
-      if (groupTopic == null) {
-        return ResponseDto.notFound("Group topic not found");
-      }
-      groupEntity.setGroupTopic(groupTopic);
-    }
-
-    this.groupConverter.copyToGroupEntity(groupUpdateDto, groupEntity);
-
-    groupEntity = this.groupRepository.save(groupEntity);
-
-    GroupResponseDto groupResponseDto = this.groupConverter.toGroupResponseDto(groupEntity);
-    return ResponseDto.success(groupResponseDto);
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<Object>> delete(Long id) {
-    GroupEntity groupEntity = this.groupRepository.findByIdAndIsDeletedFalse(id).orElse(null);
-    if (groupEntity == null) {
-      return ResponseDto.notFound("Group not found");
-    }
-
-    groupEntity.setIsDeleted(true);
-    this.groupRepository.save(groupEntity);
-
-    return ResponseDto.success(null);
-  }
-
-  @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<ResponseSpecification<GroupResponseDto>>> find(GroupFindDto query,
       Pageable pageable) {
+    // Users never see hidden groups, whatever they ask for
+    query.setIsActive(true);
     Specification<GroupEntity> spec = this.groupRepository.hasCriteria(query);
     Page<GroupEntity> groupPage = this.groupRepository.findAll(spec, pageable);
 
@@ -138,7 +92,7 @@ public class ClientGroupServiceImpl implements ClientGroupService {
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<GroupResponseDto>> findById(Long id) {
-    GroupEntity groupEntity = this.groupRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    GroupEntity groupEntity = this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id).orElse(null);
     if (groupEntity == null) {
       return ResponseDto.notFound("Group not found");
     }
@@ -150,7 +104,7 @@ public class ClientGroupServiceImpl implements ClientGroupService {
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<MyGroupResponseDto>> findBySlug(String slug, UserEntity me) {
-    GroupEntity groupEntity = this.groupRepository.findBySlugAndIsDeletedFalse(slug).orElse(null);
+    GroupEntity groupEntity = this.groupRepository.findBySlugAndIsDeletedFalseAndIsActiveTrue(slug).orElse(null);
     if (groupEntity == null) {
       return ResponseDto.notFound("Group not found");
     }

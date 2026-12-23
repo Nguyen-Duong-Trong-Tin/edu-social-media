@@ -71,6 +71,21 @@ class EndpointSecurityTest {
     }
   }
 
+  // Nobody writes in the name of somebody else, and permission codes only exist in the code
+  @Test
+  void adminsCannotMakeMessagesSubmissionsOrPermissions() throws ClassNotFoundException {
+    assertThat(endpoints("AdminChatMessage", "ClientChatMessage")).extracting(Method::getName)
+        .containsOnly("find", "findById", "delete");
+    assertThat(endpoints("AdminPermission")).extracting(Method::getName).containsOnly("find", "findById");
+    assertThat(endpoints("AdminGroupTaskSubmission")).extracting(Method::getName).doesNotContain("create");
+  }
+
+  @Test
+  void theTrashNeedsItsOwnPermission() throws ClassNotFoundException {
+    assertThat(endpoints("AdminTrash")).hasSize(2).allSatisfy(endpoint -> assertThat(
+        endpoint.getAnnotation(Auth.class).permissions()).containsExactly(PermissionCode.RESTORE_DATA));
+  }
+
   @Test
   void theAuditLogNeedsItsOwnPermission() throws ClassNotFoundException {
     assertThat(endpoints("AdminAuditLog")).singleElement().satisfies(endpoint -> {
@@ -97,7 +112,7 @@ class EndpointSecurityTest {
     assertThat(withoutPermission).containsExactlyInAnyOrder("AdminAuthController.login",
         "AdminAuthController.refreshToken", "AdminAuthController.me", "AdminAuthController.verifyToken",
         "AdminAuthController.logout", "AdminAuthController.updateProfile", "AdminAuthController.changePassword",
-        "AdminUserController.bulk",
+        "AdminUserController.bulk", "AdminUserArticleController.bulk", "AdminGroupArticleController.bulk",
         // The menu of the admin app, and an unfinished endpoint that AuthInterceptor refuses
         "AdminSettingSidebarLinkController.find", "AdminSettingSidebarLinkController.findById",
         "AdminUserArticleFileController.create");

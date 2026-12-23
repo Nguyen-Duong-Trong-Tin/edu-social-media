@@ -11,14 +11,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.auth.ChangePasswordDto;
 import com.eduSocialMedia.dtos.friends.RelationshipResponseDto;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
-import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
 import com.eduSocialMedia.dtos.users.UserProfileResponseDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
@@ -45,45 +43,23 @@ public class ClientUserServiceImpl implements ClientUserService {
   private final UserConverter userConverter;
   private final CloudinaryService cloudinaryService;
   private final UserRepository userRepository;
-  private final PasswordEncoder passwordEncoder;
   private final SecurityUtil securityUtil;
   private final TokenVersionUtil tokenVersionUtil;
   private final FriendshipUtil friendshipUtil;
   private final RelationshipService relationshipService;
   private final PasswordUtil passwordUtil;
 
-  ClientUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService, UserRepository userRepository,
-      PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
+  ClientUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService,
+      UserRepository userRepository, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
       FriendshipUtil friendshipUtil, RelationshipService relationshipService, PasswordUtil passwordUtil) {
     this.userConverter = userConverter;
     this.cloudinaryService = cloudinaryService;
     this.userRepository = userRepository;
-    this.passwordEncoder = passwordEncoder;
     this.securityUtil = securityUtil;
     this.tokenVersionUtil = tokenVersionUtil;
     this.friendshipUtil = friendshipUtil;
     this.relationshipService = relationshipService;
     this.passwordUtil = passwordUtil;
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<UserResponseDto>> create(UserCreateDto userCreateDto) {
-    UserEntity userExists = this.userRepository.findByEmail(userCreateDto.getEmail()).orElse(null);
-    if (userExists != null) {
-      return ResponseDto.badRequest(List.of("Email already exists"));
-    }
-
-    UserEntity userEntity = this.userConverter.toUserEntity(userCreateDto);
-    userEntity.setPassword(this.passwordEncoder.encode(userCreateDto.getPassword()));
-    userEntity.setSlug(generateUniqueSlug(userCreateDto.getFullName()));
-    userEntity.setIsActive(true);
-    userEntity.setIsDeleted(false);
-
-    userEntity = this.userRepository.save(userEntity);
-
-    UserResponseDto userResponseDto = this.userConverter.toUserResponseDto(userEntity);
-    return ResponseDto.created(userResponseDto);
   }
 
   // Not @Transactional: the new URL must be committed before the old image is deleted from Cloudinary,
@@ -167,20 +143,6 @@ public class ClientUserServiceImpl implements ClientUserService {
 
     UserResponseDto userResponseDto = this.userConverter.toUserResponseDto(userEntity);
     return ResponseDto.success(userResponseDto);
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<Object>> delete(Long id) {
-    UserEntity userEntity = this.userRepository.findByIdAndIsDeletedFalse(id).orElse(null);
-    if (userEntity == null) {
-      return ResponseDto.notFound("User not found");
-    }
-
-    userEntity.setIsDeleted(true);
-    this.tokenVersionUtil.revokeTokens(userEntity);
-
-    return ResponseDto.success(null);
   }
 
   @Override

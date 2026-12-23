@@ -98,6 +98,10 @@ public class AdminChatRoomServiceImpl implements AdminChatRoomService {
     if (chatRoomEntity == null) {
       return ResponseDto.notFound("Chat room not found");
     }
+    // It would open the messages between two friends to admins
+    if (updateDto.getType() != null && updateDto.getType() != chatRoomEntity.getType()) {
+      return ResponseDto.conflict(List.of("The type of a chat room cannot be changed"));
+    }
     AuditChanges changes = AuditChanges.between(updateDto, chatRoomEntity);
 
     if (updateDto.getName() != null && !updateDto.getName().trim().isEmpty()

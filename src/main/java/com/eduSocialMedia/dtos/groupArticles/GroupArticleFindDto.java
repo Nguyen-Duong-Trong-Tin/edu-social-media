@@ -15,5 +15,6 @@ public class GroupArticleFindDto {
   private String name;
   private Boolean isActive;
   private Long groupId;
+  private Long authorId;
   private String groupName;
 }

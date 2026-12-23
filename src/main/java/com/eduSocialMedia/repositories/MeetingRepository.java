@@ -54,4 +54,6 @@ public interface MeetingRepository extends JpaRepository<MeetingEntity, Long>, J
   int markReminderSent(@Param("id") Long id, @Param("now") LocalDateTime now);
 
   long countByHostIdAndIsDeletedFalse(Long hostId);
+
+  long countByGroupIdAndIsDeletedFalse(Long groupId);
 }

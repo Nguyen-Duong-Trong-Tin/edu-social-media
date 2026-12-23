@@ -12,14 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.eduSocialMedia.converters.PermissionConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
-import com.eduSocialMedia.dtos.permissions.PermissionCreateDto;
 import com.eduSocialMedia.dtos.permissions.PermissionFindDto;
 import com.eduSocialMedia.dtos.permissions.PermissionResponseDto;
-import com.eduSocialMedia.dtos.permissions.PermissionUpdateDto;
 import com.eduSocialMedia.repositories.PermissionRepository;
 import com.eduSocialMedia.repositories.entities.PermissionEntity;
 import com.eduSocialMedia.services.admin.AdminPermissionService;
-import com.eduSocialMedia.utils.ValidationUtil;
 
 @Service("adminPermissionServiceImpl")
 public class AdminPermissionServiceImpl implements AdminPermissionService {
@@ -29,53 +26,6 @@ public class AdminPermissionServiceImpl implements AdminPermissionService {
   AdminPermissionServiceImpl(PermissionConverter permissionConverter, PermissionRepository permissionRepository) {
     this.permissionConverter = permissionConverter;
     this.permissionRepository = permissionRepository;
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<PermissionResponseDto>> create(PermissionCreateDto permissionCreateDto) {
-    PermissionEntity permissionEntity = this.permissionConverter.toPermissionEntity(permissionCreateDto);
-    permissionEntity.setCode(this.buildCode(permissionEntity.getName()));
-
-    permissionEntity = this.permissionRepository.save(permissionEntity);
-
-    PermissionResponseDto permissionResponseDto = this.permissionConverter.toPermissionResponseDto(permissionEntity);
-
-    return ResponseDto.created(permissionResponseDto);
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<PermissionResponseDto>> update(Long id, PermissionUpdateDto permissionUpdateDto) {
-    PermissionEntity permissionEntity = this.permissionRepository.findById(id).orElse(null);
-
-    if (permissionEntity == null) {
-      return ResponseDto.notFound("Permission not found");
-    }
-
-    this.permissionConverter.copyToPermissionEntity(permissionUpdateDto, permissionEntity);
-
-    if (!ValidationUtil.isNullOrEmpty(permissionUpdateDto.getName())) {
-      permissionEntity.setCode(this.buildCode(permissionUpdateDto.getName()));
-    }
-
-    permissionEntity = this.permissionRepository.save(permissionEntity);
-
-    PermissionResponseDto permissionResponseDto = this.permissionConverter.toPermissionResponseDto(permissionEntity);
-    return ResponseDto.success(permissionResponseDto);
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<Object>> delete(Long id) {
-    PermissionEntity permissionEntity = this.permissionRepository.findById(id).orElse(null);
-
-    if (permissionEntity == null) {
-      return ResponseDto.notFound("Permission not found");
-    }
-
-    this.permissionRepository.delete(permissionEntity);
-    return ResponseDto.success(null);
   }
 
   @Override
@@ -104,12 +54,5 @@ public class AdminPermissionServiceImpl implements AdminPermissionService {
 
     PermissionResponseDto permissionResponseDto = this.permissionConverter.toPermissionResponseDto(permissionEntity);
     return ResponseDto.success(permissionResponseDto);
-  }
-
-  private String buildCode(String name) {
-    String code = name == null ? null
-        : name.trim().toUpperCase().replaceAll("[^A-Z0-9]+", "_")
-            .replaceAll("^_|_$", "");
-    return ValidationUtil.isNullOrEmpty(code) ? name : code;
   }
 }

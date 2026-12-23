@@ -22,36 +22,42 @@ import com.eduSocialMedia.dtos.groupTopics.GroupTopicFindDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicResponseDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicUpdateDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
+import com.eduSocialMedia.services.admin.AdminGroupTopicService;
 import com.eduSocialMedia.services.client.ClientGroupTopicService;
 
 import jakarta.validation.Valid;
 
+/**
+ * Admins write through the admin services here too: those fill the audit log and the trash.
+ */
 @RestController
 @RequestMapping("/v1/group-topics")
 public class ClientGroupTopicController {
   private final ClientGroupTopicService groupTopicService;
+  private final AdminGroupTopicService adminGroupTopicService;
 
-  ClientGroupTopicController(ClientGroupTopicService groupTopicService) {
+  ClientGroupTopicController(ClientGroupTopicService groupTopicService, AdminGroupTopicService adminGroupTopicService) {
     this.groupTopicService = groupTopicService;
+    this.adminGroupTopicService = adminGroupTopicService;
   }
 
   @PostMapping
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_GROUPS)
   public ResponseEntity<ResponseDto<GroupTopicResponseDto>> create(@Valid @RequestBody GroupTopicCreateDto groupTopicCreateDto) {
-    return this.groupTopicService.create(groupTopicCreateDto);
+    return this.adminGroupTopicService.create(groupTopicCreateDto);
   }
 
   @PatchMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_GROUPS)
   public ResponseEntity<ResponseDto<GroupTopicResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody GroupTopicUpdateDto groupTopicUpdateDto) {
-    return this.groupTopicService.update(id, groupTopicUpdateDto);
+    return this.adminGroupTopicService.update(id, groupTopicUpdateDto);
   }
 
   @DeleteMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_GROUPS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
-    return this.groupTopicService.delete(id);
+    return this.adminGroupTopicService.delete(id);
   }
 
   @GetMapping

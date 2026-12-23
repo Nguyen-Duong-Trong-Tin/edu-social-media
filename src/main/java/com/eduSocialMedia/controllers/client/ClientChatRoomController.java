@@ -22,16 +22,16 @@ import com.eduSocialMedia.dtos.chatRooms.ChatRoomFindDto;
 import com.eduSocialMedia.dtos.chatRooms.ChatRoomResponseDto;
 import com.eduSocialMedia.dtos.chatRooms.ChatRoomUpdateDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
-import com.eduSocialMedia.services.client.ClientChatRoomService;
+import com.eduSocialMedia.services.admin.AdminChatRoomService;
 
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/v1/chat-rooms")
 public class ClientChatRoomController {
-  private final ClientChatRoomService chatRoomService;
+  private final AdminChatRoomService chatRoomService;
 
-  ClientChatRoomController(ClientChatRoomService chatRoomService) {
+  ClientChatRoomController(AdminChatRoomService chatRoomService) {
     this.chatRoomService = chatRoomService;
   }
 

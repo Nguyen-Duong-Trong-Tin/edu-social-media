@@ -8,6 +8,7 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
+import com.eduSocialMedia.dtos.groups.GroupSummaryDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
 
 public interface AdminGroupService {
@@ -20,4 +21,6 @@ public interface AdminGroupService {
   ResponseEntity<ResponseDto<ResponseSpecification<GroupResponseDto>>> find(GroupFindDto query, Pageable pageable);
 
   ResponseEntity<ResponseDto<GroupResponseDto>> findById(Long id);
+
+  ResponseEntity<ResponseDto<GroupSummaryDto>> findSummary(Long id);
 }

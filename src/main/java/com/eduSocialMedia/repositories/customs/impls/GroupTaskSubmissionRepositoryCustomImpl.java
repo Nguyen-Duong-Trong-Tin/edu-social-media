@@ -11,10 +11,12 @@ import com.eduSocialMedia.enums.GroupMemberRoleEnum;
 import com.eduSocialMedia.enums.GroupMemberStatusEnum;
 import com.eduSocialMedia.repositories.customs.GroupTaskSubmissionRepositoryCustom;
 import com.eduSocialMedia.repositories.entities.GroupMemberEntity;
+import com.eduSocialMedia.repositories.entities.GroupTaskEntity;
 import com.eduSocialMedia.repositories.entities.GroupTaskSubmissionEntity;
 import com.eduSocialMedia.utils.QueryUtil;
 import com.eduSocialMedia.utils.ValidationUtil;
 
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -64,9 +66,14 @@ public class GroupTaskSubmissionRepositoryCustomImpl implements GroupTaskSubmiss
           criteriaBuilder.equal(member.get("status"), GroupMemberStatusEnum.APPROVED),
           member.get("role").in(GroupMemberRoleEnum.OWNER, GroupMemberRoleEnum.TEACHER));
 
-      return criteriaBuilder.or(
+      // Hidden or deleted tasks and groups take their submissions along
+      Path<GroupTaskEntity> task = root.get("groupTask");
+      Predicate taskIsVisible = criteriaBuilder.and(criteriaBuilder.isTrue(task.get("isActive")),
+          criteriaBuilder.isFalse(task.get("isDeleted")), criteriaBuilder.isTrue(task.get("group").get("isActive")),
+          criteriaBuilder.isFalse(task.get("group").get("isDeleted")));
+      return criteriaBuilder.and(taskIsVisible, criteriaBuilder.or(
           criteriaBuilder.equal(root.get("user").get("id"), userId),
-          root.get("groupTask").get("group").get("id").in(gradedGroupIds));
+          task.get("group").get("id").in(gradedGroupIds)));
     };
   }
 }

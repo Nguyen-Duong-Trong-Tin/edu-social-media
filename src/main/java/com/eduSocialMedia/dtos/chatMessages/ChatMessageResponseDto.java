@@ -19,5 +19,6 @@ public class ChatMessageResponseDto extends BaseResponseDto {
   private String videos;
   private String materials;
   private Long userId;
+  private String userFullName;
   private Long chatRoomId;
 }

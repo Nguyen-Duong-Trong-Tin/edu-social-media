@@ -27,6 +27,7 @@ public class GroupTaskSubmissionResponseDto extends BaseResponseDto {
   private Boolean isActive;
   private Long groupTaskId;
   private Long userId;
+  private String userFullName;
   private GroupTaskSubmissionStatusEnum status;
   private BigDecimal score;
   private LocalDateTime gradedAt;

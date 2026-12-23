@@ -127,7 +127,7 @@ class ClientMeetingServiceImplTest {
 
     lenient().when(meetingCodeUtil.generateUniqueCode()).thenReturn(CODE);
     lenient().when(meetingRepository.save(any())).thenAnswer(call -> call.getArgument(0));
-    lenient().when(groupRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(group));
+    lenient().when(groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(5L)).thenReturn(Optional.of(group));
   }
 
   @Test

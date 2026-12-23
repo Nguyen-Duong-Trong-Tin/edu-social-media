@@ -68,7 +68,7 @@ public class ClientMeetingSessionServiceImpl implements ClientMeetingSessionServ
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<ResponseSpecification<MeetingSessionResponseDto>>> findByGroup(Long groupId,
       Pageable pageable, UserEntity me) {
-    if (this.groupRepository.findByIdAndIsDeletedFalse(groupId).isEmpty()) {
+    if (this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(groupId).isEmpty()) {
       return ResponseDto.notFound("Group not found");
     }
     if (!this.groupMembershipUtil.isMember(groupId, me.getId())) {

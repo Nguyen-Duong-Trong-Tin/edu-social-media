@@ -21,4 +21,5 @@ public class GroupResponseDto extends BaseResponseDto {
   private String coverPhoto;
   private Boolean isActive;
   private Long groupTopicId;
+  private String groupTopicName;
 }

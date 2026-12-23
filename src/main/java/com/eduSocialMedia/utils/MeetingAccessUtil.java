@@ -91,6 +91,12 @@ public class MeetingAccessUtil {
    */
   public MeetingJoinModeEnum resolveJoinMode(MeetingEntity meeting, Long userId,
       MeetingSessionEntity activeSessionOrNull) {
+    // Not even its hosts start a meeting of a group that an admin hid or deleted
+    if (activeSessionOrNull == null && meeting.getGroup() != null
+        && (!Boolean.TRUE.equals(meeting.getGroup().getIsActive())
+            || Boolean.TRUE.equals(meeting.getGroup().getIsDeleted()))) {
+      return MeetingJoinModeEnum.DENIED;
+    }
     if (hasHostRights(meeting, userId)) {
       return MeetingJoinModeEnum.DIRECT;
     }

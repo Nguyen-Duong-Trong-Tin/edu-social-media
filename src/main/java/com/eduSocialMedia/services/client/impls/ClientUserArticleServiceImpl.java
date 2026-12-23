@@ -92,6 +92,8 @@ public class ClientUserArticleServiceImpl implements ClientUserArticleService {
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<ResponseSpecification<UserArticleResponseDto>>> find(UserArticleFindDto query,
       Pageable pageable, UserEntity me) {
+    // Whether others may see an article is not up to the filter
+    query.setIsActive(null);
     Specification<UserArticleEntity> spec = this.userArticleRepository.hasCriteria(query)
         .and(this.userArticleRepository.isVisibleTo(me.getId()));
     Page<UserArticleEntity> pageResult = this.userArticleRepository.findAll(spec, pageable);
@@ -120,6 +122,9 @@ public class ClientUserArticleServiceImpl implements ClientUserArticleService {
     Long ownerId = entity.getUser().getId();
     if (ownerId.equals(me.getId())) {
       return true;
+    }
+    if (!Boolean.TRUE.equals(entity.getIsActive())) {
+      return false;
     }
     boolean isShared = entity.getStatus() == UserArticleStatusEnum.PUBLIC
         || entity.getStatus() == UserArticleStatusEnum.FRIENDS

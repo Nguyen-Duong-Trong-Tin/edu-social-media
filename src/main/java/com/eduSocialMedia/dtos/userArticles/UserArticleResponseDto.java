@@ -20,4 +20,5 @@ public class UserArticleResponseDto extends BaseResponseDto {
   private UserArticleStatusEnum status;
   private Boolean isActive;
   private Long userId;
+  private String userFullName;
 }

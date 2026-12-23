@@ -20,5 +20,7 @@ public class GroupArticleResponseDto extends BaseResponseDto {
   private String videos;
   private Boolean isActive;
   private Long groupId;
+  private String groupName;
   private Long authorId;
+  private String authorFullName;
 }

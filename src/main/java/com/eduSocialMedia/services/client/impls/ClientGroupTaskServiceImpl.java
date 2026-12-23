@@ -15,7 +15,6 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskCreateDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskFindDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskResponseDto;
-import com.eduSocialMedia.dtos.groupTasks.GroupTaskUpdateDto;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.GroupTaskRepository;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
@@ -42,7 +41,8 @@ public class ClientGroupTaskServiceImpl implements ClientGroupTaskService {
   @Override
   @Transactional
   public ResponseEntity<ResponseDto<GroupTaskResponseDto>> create(GroupTaskCreateDto createDto, UserEntity me) {
-    GroupEntity group = this.groupRepository.findByIdAndIsDeletedFalse(createDto.getGroupId()).orElse(null);
+    GroupEntity group = this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(createDto.getGroupId())
+        .orElse(null);
     if (group == null) {
       return ResponseDto.notFound("Group not found");
     }
@@ -63,53 +63,13 @@ public class ClientGroupTaskServiceImpl implements ClientGroupTaskService {
   }
 
   @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<GroupTaskResponseDto>> update(Long id, GroupTaskUpdateDto updateDto) {
-    GroupTaskEntity entity = this.groupTaskRepository.findByIdAndIsDeletedFalse(id).orElse(null);
-    if (entity == null) {
-      return ResponseDto.notFound("Group task not found");
-    }
-
-    if (updateDto.getName() != null && !updateDto.getName().trim().isEmpty()
-        && !updateDto.getName().equals(entity.getName())) {
-      entity.setSlug(generateUniqueSlug(updateDto.getName()));
-    }
-
-    if (updateDto.getGroupId() != null) {
-      GroupEntity group = this.groupRepository.findByIdAndIsDeletedFalse(updateDto.getGroupId()).orElse(null);
-      if (group == null) {
-        return ResponseDto.notFound("Group not found");
-      }
-      entity.setGroup(group);
-    }
-
-    this.groupTaskConverter.copyToGroupTaskEntity(updateDto, entity);
-
-    entity = this.groupTaskRepository.save(entity);
-
-    GroupTaskResponseDto responseDto = this.groupTaskConverter.toGroupTaskResponseDto(entity);
-    return ResponseDto.success(responseDto);
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<Object>> delete(Long id) {
-    GroupTaskEntity entity = this.groupTaskRepository.findByIdAndIsDeletedFalse(id).orElse(null);
-    if (entity == null) {
-      return ResponseDto.notFound("Group task not found");
-    }
-
-    entity.setIsDeleted(true);
-    this.groupTaskRepository.save(entity);
-
-    return ResponseDto.success(null);
-  }
-
-  @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<ResponseSpecification<GroupTaskResponseDto>>> find(GroupTaskFindDto query,
       Pageable pageable) {
-    Specification<GroupTaskEntity> spec = this.groupTaskRepository.hasCriteria(query);
+    // A filter for hidden ones would reveal them
+    query.setIsActive(null);
+    Specification<GroupTaskEntity> spec = this.groupTaskRepository.hasCriteria(query)
+        .and(this.groupTaskRepository.isVisible());
     Page<GroupTaskEntity> pageResult = this.groupTaskRepository.findAll(spec, pageable);
 
     List<GroupTaskEntity> items = pageResult.getContent();
@@ -122,7 +82,7 @@ public class ClientGroupTaskServiceImpl implements ClientGroupTaskService {
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<GroupTaskResponseDto>> findById(Long id) {
-    GroupTaskEntity entity = this.groupTaskRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    GroupTaskEntity entity = this.groupTaskRepository.findVisibleById(id).orElse(null);
     if (entity == null) {
       return ResponseDto.notFound("Group task not found");
     }

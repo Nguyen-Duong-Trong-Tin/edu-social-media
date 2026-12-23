@@ -140,7 +140,7 @@ class AdminAuditTest extends AdminTestBase {
   void theSystemHasNoAccountAndLongLabelsAreCut() {
     auditLogService.recordSystem(AuditActionEnum.UNLOCK, AuditTargetEnum.USER, -5L, "a ".repeat(400), null);
 
-    AdminAuditLogEntity log = auditLogRepository.findAll().stream().filter(item -> item.getTargetId() == -5L)
+    AdminAuditLogEntity log = auditLogRepository.findAll().stream().filter(item -> Long.valueOf(-5).equals(item.getTargetId()))
         .findFirst().orElseThrow();
     assertThat(log.getAccountId()).isNull();
     assertThat(log.getAccountName()).isEqualTo("Hệ thống");
@@ -183,7 +183,7 @@ class AdminAuditTest extends AdminTestBase {
       status.setRollbackOnly();
     });
 
-    assertThat(auditLogRepository.findAll()).noneMatch(log -> targetId == log.getTargetId());
+    assertThat(auditLogRepository.findAll()).noneMatch(log -> Long.valueOf(targetId).equals(log.getTargetId()));
     assertThatThrownBy(() -> auditLogService.recordSystem(AuditActionEnum.DELETE, AuditTargetEnum.GROUP, targetId,
         "x", null)).isInstanceOf(IllegalTransactionStateException.class);
   }

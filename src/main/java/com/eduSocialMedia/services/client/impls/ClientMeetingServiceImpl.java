@@ -130,7 +130,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
 
     GroupEntity group = null;
     if (createDto.getGroupId() != null) {
-      group = this.groupRepository.findByIdAndIsDeletedFalse(createDto.getGroupId()).orElse(null);
+      group = this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(createDto.getGroupId()).orElse(null);
       if (group == null) {
         return ResponseDto.notFound("Group not found");
       }

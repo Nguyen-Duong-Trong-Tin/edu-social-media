@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 import com.eduSocialMedia.dtos.chatMessages.ChatMessageFindDto;
+import com.eduSocialMedia.enums.ChatRoomTypeEnum;
 import com.eduSocialMedia.repositories.customs.ChatMessageRepositoryCustom;
 import com.eduSocialMedia.repositories.entities.ChatMessageEntity;
 import com.eduSocialMedia.utils.QueryUtil;
@@ -46,5 +47,11 @@ public class ChatMessageRepositoryCustomImpl implements ChatMessageRepositoryCus
 
       return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
     };
+  }
+
+  @Override
+  public Specification<ChatMessageEntity> isInGroupRoom() {
+    return (root, criteriaQuery, criteriaBuilder) -> criteriaBuilder.equal(root.get("chatRoom").get("type"),
+        ChatRoomTypeEnum.GROUP);
   }
 }

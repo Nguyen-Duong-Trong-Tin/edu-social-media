@@ -20,6 +20,7 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
+import com.eduSocialMedia.dtos.groups.GroupSummaryDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.services.admin.AdminGroupService;
@@ -59,6 +60,12 @@ public class AdminGroupController {
   public ResponseEntity<ResponseDto<ResponseSpecification<GroupResponseDto>>> find(GroupFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.groupService.find(query, pageable);
+  }
+
+  @GetMapping("/{id}/summary")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_GROUPS)
+  public ResponseEntity<ResponseDto<GroupSummaryDto>> findSummary(@PathVariable Long id) {
+    return this.groupService.findSummary(id);
   }
 
   @GetMapping("/{id}")

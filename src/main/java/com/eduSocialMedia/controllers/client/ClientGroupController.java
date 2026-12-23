@@ -27,17 +27,23 @@ import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
 import com.eduSocialMedia.dtos.groups.MyGroupResponseDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.admin.AdminGroupService;
 import com.eduSocialMedia.services.client.ClientGroupService;
 
 import jakarta.validation.Valid;
 
+/**
+ * Admins write through the admin services here too: those fill the audit log and the trash.
+ */
 @RestController
 @RequestMapping("/v1/groups")
 public class ClientGroupController {
   private final ClientGroupService groupService;
+  private final AdminGroupService adminGroupService;
 
-  ClientGroupController(ClientGroupService groupService) {
+  ClientGroupController(ClientGroupService groupService, AdminGroupService adminGroupService) {
     this.groupService = groupService;
+    this.adminGroupService = adminGroupService;
   }
 
   // Users create groups and become their owner; admins create groups through /v1/admin/groups
@@ -52,13 +58,13 @@ public class ClientGroupController {
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_GROUPS)
   public ResponseEntity<ResponseDto<GroupResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody GroupUpdateDto groupUpdateDto) {
-    return this.groupService.update(id, groupUpdateDto);
+    return this.adminGroupService.update(id, groupUpdateDto);
   }
 
   @DeleteMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_GROUPS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
-    return this.groupService.delete(id);
+    return this.adminGroupService.delete(id);
   }
 
   @GetMapping

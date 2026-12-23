@@ -2,6 +2,10 @@ package com.eduSocialMedia.repositories;
 
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
@@ -12,4 +16,9 @@ public interface UserArticleRepository extends JpaRepository<UserArticleEntity, 
   Optional<UserArticleEntity> findByIdAndIsDeletedFalse(Long id);
 
   long countByUserIdAndIsDeletedFalse(Long userId);
+
+  // Every response names them
+  @Override
+  @EntityGraph(attributePaths = { "user" })
+  Page<UserArticleEntity> findAll(Specification<UserArticleEntity> spec, Pageable pageable);
 }

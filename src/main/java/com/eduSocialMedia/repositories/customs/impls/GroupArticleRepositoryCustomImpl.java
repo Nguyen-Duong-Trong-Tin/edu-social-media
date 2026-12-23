@@ -25,6 +25,9 @@ public class GroupArticleRepositoryCustomImpl implements GroupArticleRepositoryC
       QueryUtil.addLikePredicate(root, criteriaBuilder, predicates, "name", query.getName());
       QueryUtil.addEqualPredicate(root, criteriaBuilder, predicates, "isActive", query.getIsActive());
 
+      if (query.getAuthorId() != null) {
+        predicates.add(criteriaBuilder.equal(root.get("author").get("id"), query.getAuthorId()));
+      }
       if (query.getGroupId() != null) {
         predicates.add(criteriaBuilder.equal(root.get("group").get("id"), query.getGroupId()));
       }
@@ -37,5 +40,12 @@ public class GroupArticleRepositoryCustomImpl implements GroupArticleRepositoryC
 
       return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
     };
+  }
+
+  @Override
+  public Specification<GroupArticleEntity> isVisible() {
+    return (root, criteriaQuery, criteriaBuilder) -> criteriaBuilder.and(criteriaBuilder.isTrue(root.get("isActive")),
+        criteriaBuilder.isTrue(root.get("group").get("isActive")),
+        criteriaBuilder.isFalse(root.get("group").get("isDeleted")));
   }
 }

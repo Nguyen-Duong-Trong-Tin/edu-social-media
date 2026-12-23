@@ -22,36 +22,43 @@ import com.eduSocialMedia.dtos.groupArticles.GroupArticleFindDto;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleResponseDto;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleUpdateDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
+import com.eduSocialMedia.services.admin.AdminGroupArticleService;
 import com.eduSocialMedia.services.client.ClientGroupArticleService;
 
 import jakarta.validation.Valid;
 
+/**
+ * Admins write through the admin services here too: those fill the audit log and the trash.
+ */
 @RestController
 @RequestMapping("/v1/group-articles")
 public class ClientGroupArticleController {
   private final ClientGroupArticleService groupArticleService;
+  private final AdminGroupArticleService adminGroupArticleService;
 
-  ClientGroupArticleController(ClientGroupArticleService groupArticleService) {
+  ClientGroupArticleController(ClientGroupArticleService groupArticleService,
+      AdminGroupArticleService adminGroupArticleService) {
     this.groupArticleService = groupArticleService;
+    this.adminGroupArticleService = adminGroupArticleService;
   }
 
   @PostMapping
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_GROUPS)
   public ResponseEntity<ResponseDto<GroupArticleResponseDto>> create(@Valid @RequestBody GroupArticleCreateDto createDto) {
-    return this.groupArticleService.create(createDto);
+    return this.adminGroupArticleService.create(createDto);
   }
 
   @PatchMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_GROUPS)
   public ResponseEntity<ResponseDto<GroupArticleResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody GroupArticleUpdateDto updateDto) {
-    return this.groupArticleService.update(id, updateDto);
+    return this.adminGroupArticleService.update(id, updateDto);
   }
 
   @DeleteMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_GROUPS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
-    return this.groupArticleService.delete(id);
+    return this.adminGroupArticleService.delete(id);
   }
 
   @GetMapping

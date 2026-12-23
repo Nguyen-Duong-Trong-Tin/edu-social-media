@@ -15,11 +15,17 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
+import com.eduSocialMedia.dtos.groups.GroupSummaryDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
+import com.eduSocialMedia.enums.GroupMemberStatusEnum;
+import com.eduSocialMedia.repositories.GroupArticleRepository;
+import com.eduSocialMedia.repositories.GroupMemberRepository;
 import com.eduSocialMedia.repositories.GroupRepository;
+import com.eduSocialMedia.repositories.GroupTaskRepository;
 import com.eduSocialMedia.repositories.GroupTopicRepository;
+import com.eduSocialMedia.repositories.MeetingRepository;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
 import com.eduSocialMedia.repositories.entities.GroupTopicEntity;
 import com.eduSocialMedia.services.AuditLogService;
@@ -34,14 +40,24 @@ public class AdminGroupServiceImpl implements AdminGroupService {
   private final GroupTopicRepository groupTopicRepository;
   private final AuditLogService auditLogService;
   private final AdminDeletionUtil adminDeletionUtil;
+  private final GroupMemberRepository groupMemberRepository;
+  private final GroupArticleRepository groupArticleRepository;
+  private final GroupTaskRepository groupTaskRepository;
+  private final MeetingRepository meetingRepository;
 
   AdminGroupServiceImpl(GroupConverter groupConverter, GroupRepository groupRepository,
-      GroupTopicRepository groupTopicRepository, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil) {
+      GroupTopicRepository groupTopicRepository, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil,
+      GroupMemberRepository groupMemberRepository, GroupArticleRepository groupArticleRepository,
+      GroupTaskRepository groupTaskRepository, MeetingRepository meetingRepository) {
     this.groupConverter = groupConverter;
     this.groupRepository = groupRepository;
     this.groupTopicRepository = groupTopicRepository;
     this.auditLogService = auditLogService;
     this.adminDeletionUtil = adminDeletionUtil;
+    this.groupMemberRepository = groupMemberRepository;
+    this.groupArticleRepository = groupArticleRepository;
+    this.groupTaskRepository = groupTaskRepository;
+    this.meetingRepository = meetingRepository;
   }
 
   private String generateSlug(String name) {
@@ -173,5 +189,21 @@ public class AdminGroupServiceImpl implements AdminGroupService {
 
     GroupResponseDto groupResponseDto = this.groupConverter.toGroupResponseDto(groupEntity);
     return ResponseDto.success(groupResponseDto);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<GroupSummaryDto>> findSummary(Long id) {
+    if (this.groupRepository.findByIdAndIsDeletedFalse(id).isEmpty()) {
+      return ResponseDto.notFound("Group not found");
+    }
+
+    return ResponseDto.success(GroupSummaryDto.builder()
+        .memberCount(this.groupMemberRepository.countByGroupIdAndStatus(id, GroupMemberStatusEnum.APPROVED))
+        .pendingMemberCount(this.groupMemberRepository.countByGroupIdAndStatus(id, GroupMemberStatusEnum.PENDING))
+        .articleCount(this.groupArticleRepository.countByGroupIdAndIsDeletedFalse(id))
+        .taskCount(this.groupTaskRepository.countByGroupIdAndIsDeletedFalse(id))
+        .meetingCount(this.meetingRepository.countByGroupIdAndIsDeletedFalse(id))
+        .build());
   }
 }

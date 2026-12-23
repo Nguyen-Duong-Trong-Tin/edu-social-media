@@ -38,4 +38,11 @@ public class GroupTaskRepositoryCustomImpl implements GroupTaskRepositoryCustom 
       return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
     };
   }
+
+  @Override
+  public Specification<GroupTaskEntity> isVisible() {
+    return (root, criteriaQuery, criteriaBuilder) -> criteriaBuilder.and(criteriaBuilder.isTrue(root.get("isActive")),
+        criteriaBuilder.isTrue(root.get("group").get("isActive")),
+        criteriaBuilder.isFalse(root.get("group").get("isDeleted")));
+  }
 }

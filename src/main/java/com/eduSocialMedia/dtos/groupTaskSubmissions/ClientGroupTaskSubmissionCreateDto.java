@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Client version of GroupTaskSubmissionCreateDto: the owner is the logged-in user, never taken from the body.
+ * The owner is the logged-in user, never taken from the body.
  */
 @Builder
 @NoArgsConstructor

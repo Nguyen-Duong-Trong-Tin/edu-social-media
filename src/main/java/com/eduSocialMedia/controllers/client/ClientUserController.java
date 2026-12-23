@@ -33,42 +33,52 @@ import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.admin.AdminUserService;
 import com.eduSocialMedia.services.client.ClientUserService;
+import com.eduSocialMedia.utils.SecurityUtil;
 
 import jakarta.validation.Valid;
 
+/**
+ * Admins write through the admin services here too: those fill the audit log and the trash.
+ */
 @RestController
 @RequestMapping("/v1/users")
 public class ClientUserController {
   private final ClientUserService userService;
+  private final AdminUserService adminUserService;
+  private final SecurityUtil securityUtil;
 
-  ClientUserController(ClientUserService userService) {
+  ClientUserController(ClientUserService userService, AdminUserService adminUserService, SecurityUtil securityUtil) {
     this.userService = userService;
+    this.adminUserService = adminUserService;
+    this.securityUtil = securityUtil;
   }
 
   @PostMapping
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> create(@Valid @RequestBody UserCreateDto userCreateDto) {
-    return this.userService.create(userCreateDto);
+    return this.adminUserService.create(userCreateDto);
   }
 
   @PostMapping("/upload")
   @Auth(value = { AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER }, permissions = PermissionCode.EDIT_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> upload(@Valid @ModelAttribute UserUploadDto userUploadDto, @RequestParam MultipartFile file) {
-    return this.userService.upload(userUploadDto, file);
+    return isAdmin() ? this.adminUserService.upload(userUploadDto, file)
+        : this.userService.upload(userUploadDto, file);
   }
 
   @PatchMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT, AuthTypeEnum.USER }, permissions = PermissionCode.EDIT_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> update(@PathVariable Long id,
       @Valid @RequestBody UserUpdateDto userUpdateDto) {
-    return this.userService.update(id, userUpdateDto);
+    return isAdmin() ? this.adminUserService.update(id, userUpdateDto) : this.userService.update(id, userUpdateDto);
   }
 
   @DeleteMapping("/{id}")
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.DELETE_USERS)
   public ResponseEntity<ResponseDto<Object>> delete(@PathVariable Long id) {
-    return this.userService.delete(id);
+    return this.adminUserService.delete(id);
   }
 
   @GetMapping
@@ -104,5 +114,9 @@ public class ClientUserController {
   @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_USERS)
   public ResponseEntity<ResponseDto<UserResponseDto>> findById(@PathVariable Long id) {
     return this.userService.findById(id);
+  }
+
+  private boolean isAdmin() {
+    return this.securityUtil.getPrincipal().role() == AuthTypeEnum.ACCOUNT;
   }
 }

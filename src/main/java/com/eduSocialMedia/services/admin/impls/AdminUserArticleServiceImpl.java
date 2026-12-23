@@ -9,7 +9,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.converters.UserArticleConverter;
+import com.eduSocialMedia.dtos.BulkResultDto;
+import com.eduSocialMedia.dtos.ContentBulkDto;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.userArticles.UserArticleCreateDto;
@@ -18,6 +21,7 @@ import com.eduSocialMedia.dtos.userArticles.UserArticleResponseDto;
 import com.eduSocialMedia.dtos.userArticles.UserArticleUpdateDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
+import com.eduSocialMedia.enums.ContentBulkActionEnum;
 import com.eduSocialMedia.repositories.UserArticleRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.UserArticleEntity;
@@ -26,6 +30,8 @@ import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminUserArticleService;
 import com.eduSocialMedia.utils.AdminDeletionUtil;
 import com.eduSocialMedia.utils.AuditChanges;
+import com.eduSocialMedia.utils.BulkUtil;
+import com.eduSocialMedia.utils.CurrentAccountUtil;
 
 @Service("adminUserArticleServiceImpl")
 public class AdminUserArticleServiceImpl implements AdminUserArticleService {
@@ -34,14 +40,19 @@ public class AdminUserArticleServiceImpl implements AdminUserArticleService {
   private final UserRepository userRepository;
   private final AuditLogService auditLogService;
   private final AdminDeletionUtil adminDeletionUtil;
+  private final BulkUtil bulkUtil;
+  private final CurrentAccountUtil currentAccountUtil;
 
   AdminUserArticleServiceImpl(UserArticleConverter userArticleConverter, UserArticleRepository userArticleRepository,
-      UserRepository userRepository, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil) {
+      UserRepository userRepository, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil,
+      BulkUtil bulkUtil, CurrentAccountUtil currentAccountUtil) {
     this.userArticleConverter = userArticleConverter;
     this.userArticleRepository = userArticleRepository;
     this.userRepository = userRepository;
     this.auditLogService = auditLogService;
     this.adminDeletionUtil = adminDeletionUtil;
+    this.bulkUtil = bulkUtil;
+    this.currentAccountUtil = currentAccountUtil;
   }
 
   @Override
@@ -134,4 +145,16 @@ public class AdminUserArticleServiceImpl implements AdminUserArticleService {
   }
 
 
+
+  // Not @Transactional: every article has its own transaction
+  @Override
+  public ResponseEntity<ResponseDto<BulkResultDto>> bulk(ContentBulkDto dto) {
+    this.currentAccountUtil.require(
+        dto.getAction() == ContentBulkActionEnum.DELETE ? PermissionCode.DELETE_POST : PermissionCode.EDIT_POST);
+    return this.bulkUtil.run(dto.getIds(), id -> switch (dto.getAction()) {
+      case HIDE -> update(id, UserArticleUpdateDto.builder().isActive(false).build());
+      case SHOW -> update(id, UserArticleUpdateDto.builder().isActive(true).build());
+      case DELETE -> delete(id);
+    });
+  }
 }

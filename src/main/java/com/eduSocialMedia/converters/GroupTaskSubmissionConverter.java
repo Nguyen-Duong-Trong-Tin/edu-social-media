@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 
 import com.eduSocialMedia.dtos.groupTaskSubmissions.ClientGroupTaskSubmissionCreateDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.ClientGroupTaskSubmissionUpdateDto;
-import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionCreateDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionResponseDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionUpdateDto;
 import com.eduSocialMedia.repositories.entities.GroupTaskSubmissionEntity;
@@ -16,10 +15,6 @@ public class GroupTaskSubmissionConverter {
 
   GroupTaskSubmissionConverter(ModelMapper modelMapper) {
     this.modelMapper = modelMapper;
-  }
-
-  public GroupTaskSubmissionEntity toGroupTaskSubmissionEntity(GroupTaskSubmissionCreateDto createDto) {
-    return this.modelMapper.map(createDto, GroupTaskSubmissionEntity.class);
   }
 
   public GroupTaskSubmissionEntity toGroupTaskSubmissionEntity(ClientGroupTaskSubmissionCreateDto createDto) {
@@ -33,6 +28,7 @@ public class GroupTaskSubmissionConverter {
     }
     if (entity.getUser() != null) {
       responseDto.setUserId(entity.getUser().getId());
+      responseDto.setUserFullName(entity.getUser().getFullName());
     }
     if (entity.getGradedBy() != null) {
       responseDto.setGradedById(entity.getGradedBy().getId());

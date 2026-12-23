@@ -47,7 +47,7 @@ public class ClientGroupTaskSubmissionServiceImpl implements ClientGroupTaskSubm
   @Transactional
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> create(
       ClientGroupTaskSubmissionCreateDto createDto, UserEntity me) {
-    GroupTaskEntity groupTask = this.groupTaskRepository.findByIdAndIsDeletedFalse(createDto.getGroupTaskId())
+    GroupTaskEntity groupTask = this.groupTaskRepository.findVisibleById(createDto.getGroupTaskId())
         .orElse(null);
     if (groupTask == null) {
       return ResponseDto.notFound("Group task not found");
@@ -76,7 +76,7 @@ public class ClientGroupTaskSubmissionServiceImpl implements ClientGroupTaskSubm
   @Transactional
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> update(Long id,
       ClientGroupTaskSubmissionUpdateDto updateDto, UserEntity me) {
-    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findVisibleById(id).orElse(null);
     if (entity == null) {
       return ResponseDto.notFound("Group task submission not found");
     }
@@ -111,7 +111,7 @@ public class ClientGroupTaskSubmissionServiceImpl implements ClientGroupTaskSubm
   @Override
   @Transactional
   public ResponseEntity<ResponseDto<Object>> delete(Long id, UserEntity me) {
-    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findVisibleById(id).orElse(null);
     if (entity == null) {
       return ResponseDto.notFound("Group task submission not found");
     }
@@ -149,7 +149,7 @@ public class ClientGroupTaskSubmissionServiceImpl implements ClientGroupTaskSubm
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> findById(Long id, UserEntity me) {
-    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findVisibleById(id).orElse(null);
     // A submission the user may not see is reported as missing, same as in find
     if (entity == null || (!entity.getUser().getId().equals(me.getId()) && !canGrade(entity, me))) {
       return ResponseDto.notFound("Group task submission not found");
@@ -164,7 +164,7 @@ public class ClientGroupTaskSubmissionServiceImpl implements ClientGroupTaskSubm
   @Transactional
   public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> grade(Long id,
       GroupTaskSubmissionGradeDto gradeDto, UserEntity me) {
-    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    GroupTaskSubmissionEntity entity = this.groupTaskSubmissionRepository.findVisibleById(id).orElse(null);
     if (entity == null) {
       return ResponseDto.notFound("Group task submission not found");
     }

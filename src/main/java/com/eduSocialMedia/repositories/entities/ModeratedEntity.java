@@ -42,4 +42,10 @@ public abstract class ModeratedEntity extends BaseEntity {
     this.deletedAt = now;
     this.deletedByAccountId = accountId;
   }
+
+  public void restore() {
+    this.isDeleted = false;
+    this.deletedAt = null;
+    this.deletedByAccountId = null;
+  }
 }

@@ -46,7 +46,7 @@ public class ClientGroupMemberServiceImpl implements ClientGroupMemberService {
   @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<List<GroupMemberResponseDto>>> find(Long groupId, UserEntity me) {
-    if (this.groupRepository.findByIdAndIsDeletedFalse(groupId).isEmpty()) {
+    if (this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(groupId).isEmpty()) {
       return ResponseDto.notFound("Group not found");
     }
 
@@ -63,7 +63,7 @@ public class ClientGroupMemberServiceImpl implements ClientGroupMemberService {
   @Transactional
   public ResponseEntity<ResponseDto<GroupMemberResponseDto>> create(Long groupId, GroupMemberCreateDto createDto,
       UserEntity me) {
-    GroupEntity group = this.groupRepository.findByIdAndIsDeletedFalse(groupId).orElse(null);
+    GroupEntity group = this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(groupId).orElse(null);
     if (group == null) {
       return ResponseDto.notFound("Group not found");
     }
@@ -100,6 +100,9 @@ public class ClientGroupMemberServiceImpl implements ClientGroupMemberService {
   @Transactional
   public ResponseEntity<ResponseDto<GroupMemberResponseDto>> update(Long groupId, Long userId,
       GroupMemberUpdateDto updateDto, UserEntity me) {
+    if (this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(groupId).isEmpty()) {
+      return ResponseDto.notFound("Group not found");
+    }
     if (!this.groupMembershipUtil.isOwner(groupId, me.getId())) {
       return ResponseDto.forbidden(List.of("Only the group owner can change member roles"));
     }
@@ -122,6 +125,9 @@ public class ClientGroupMemberServiceImpl implements ClientGroupMemberService {
   @Override
   @Transactional
   public ResponseEntity<ResponseDto<Object>> delete(Long groupId, Long userId, UserEntity me) {
+    if (this.groupRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(groupId).isEmpty()) {
+      return ResponseDto.notFound("Group not found");
+    }
     GroupMemberEntity member = this.groupMemberRepository.findByGroupIdAndUserId(groupId, userId).orElse(null);
     if (member == null) {
       return ResponseDto.notFound("Group member not found");

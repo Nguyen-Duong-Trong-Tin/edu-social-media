@@ -9,7 +9,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.converters.GroupArticleConverter;
+import com.eduSocialMedia.dtos.BulkResultDto;
+import com.eduSocialMedia.dtos.ContentBulkDto;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleCreateDto;
@@ -18,6 +21,7 @@ import com.eduSocialMedia.dtos.groupArticles.GroupArticleResponseDto;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleUpdateDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
+import com.eduSocialMedia.enums.ContentBulkActionEnum;
 import com.eduSocialMedia.repositories.GroupArticleRepository;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.entities.GroupArticleEntity;
@@ -26,6 +30,8 @@ import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminGroupArticleService;
 import com.eduSocialMedia.utils.AdminDeletionUtil;
 import com.eduSocialMedia.utils.AuditChanges;
+import com.eduSocialMedia.utils.BulkUtil;
+import com.eduSocialMedia.utils.CurrentAccountUtil;
 
 @Service("adminGroupArticleServiceImpl")
 public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
@@ -34,15 +40,19 @@ public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
   private final GroupRepository groupRepository;
   private final AuditLogService auditLogService;
   private final AdminDeletionUtil adminDeletionUtil;
+  private final BulkUtil bulkUtil;
+  private final CurrentAccountUtil currentAccountUtil;
 
   AdminGroupArticleServiceImpl(GroupArticleConverter groupArticleConverter,
       GroupArticleRepository groupArticleRepository, GroupRepository groupRepository, AuditLogService auditLogService,
-      AdminDeletionUtil adminDeletionUtil) {
+      AdminDeletionUtil adminDeletionUtil, BulkUtil bulkUtil, CurrentAccountUtil currentAccountUtil) {
     this.groupArticleConverter = groupArticleConverter;
     this.groupArticleRepository = groupArticleRepository;
     this.groupRepository = groupRepository;
     this.auditLogService = auditLogService;
     this.adminDeletionUtil = adminDeletionUtil;
+    this.bulkUtil = bulkUtil;
+    this.currentAccountUtil = currentAccountUtil;
   }
 
   private String generateSlug(String name) {
@@ -165,5 +175,17 @@ public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
 
     GroupArticleResponseDto responseDto = this.groupArticleConverter.toGroupArticleResponseDto(entity);
     return ResponseDto.success(responseDto);
+  }
+
+  // Not @Transactional: every article has its own transaction
+  @Override
+  public ResponseEntity<ResponseDto<BulkResultDto>> bulk(ContentBulkDto dto) {
+    this.currentAccountUtil.require(
+        dto.getAction() == ContentBulkActionEnum.DELETE ? PermissionCode.DELETE_GROUPS : PermissionCode.EDIT_GROUPS);
+    return this.bulkUtil.run(dto.getIds(), id -> switch (dto.getAction()) {
+      case HIDE -> update(id, GroupArticleUpdateDto.builder().isActive(false).build());
+      case SHOW -> update(id, GroupArticleUpdateDto.builder().isActive(true).build());
+      case DELETE -> delete(id);
+    });
   }
 }

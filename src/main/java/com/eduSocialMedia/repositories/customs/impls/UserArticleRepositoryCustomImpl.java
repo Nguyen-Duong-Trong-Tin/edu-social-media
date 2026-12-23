@@ -67,6 +67,7 @@ public class UserArticleRepositoryCustomImpl implements UserArticleRepositoryCus
       return criteriaBuilder.or(
           criteriaBuilder.equal(ownerId, userId),
           criteriaBuilder.and(
+              criteriaBuilder.isTrue(root.get("isActive")),
               criteriaBuilder.or(
                   criteriaBuilder.equal(root.get("status"), UserArticleStatusEnum.PUBLIC),
                   criteriaBuilder.and(criteriaBuilder.equal(root.get("status"), UserArticleStatusEnum.FRIENDS),

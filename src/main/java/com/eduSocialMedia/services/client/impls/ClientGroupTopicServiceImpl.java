@@ -12,10 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.eduSocialMedia.converters.GroupTopicConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
-import com.eduSocialMedia.dtos.groupTopics.GroupTopicCreateDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicFindDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicResponseDto;
-import com.eduSocialMedia.dtos.groupTopics.GroupTopicUpdateDto;
 import com.eduSocialMedia.repositories.GroupTopicRepository;
 import com.eduSocialMedia.repositories.entities.GroupTopicEntity;
 import com.eduSocialMedia.services.client.ClientGroupTopicService;
@@ -28,61 +26,6 @@ public class ClientGroupTopicServiceImpl implements ClientGroupTopicService {
   ClientGroupTopicServiceImpl(GroupTopicConverter groupTopicConverter, GroupTopicRepository groupTopicRepository) {
     this.groupTopicConverter = groupTopicConverter;
     this.groupTopicRepository = groupTopicRepository;
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<GroupTopicResponseDto>> create(GroupTopicCreateDto groupTopicCreateDto) {
-    GroupTopicEntity topicExists = this.groupTopicRepository.findByName(groupTopicCreateDto.getName()).orElse(null);
-    if (topicExists != null) {
-      return ResponseDto.badRequest(List.of("Group topic name already exists"));
-    }
-
-    GroupTopicEntity groupTopicEntity = this.groupTopicConverter.toGroupTopicEntity(groupTopicCreateDto);
-    groupTopicEntity.setSlug(generateUniqueSlug(groupTopicCreateDto.getName()));
-
-    groupTopicEntity = this.groupTopicRepository.save(groupTopicEntity);
-
-    GroupTopicResponseDto groupTopicResponseDto = this.groupTopicConverter.toGroupTopicResponseDto(groupTopicEntity);
-    return ResponseDto.created(groupTopicResponseDto);
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<GroupTopicResponseDto>> update(Long id, GroupTopicUpdateDto groupTopicUpdateDto) {
-    GroupTopicEntity groupTopicEntity = this.groupTopicRepository.findById(id).orElse(null);
-    if (groupTopicEntity == null) {
-      return ResponseDto.notFound("Group topic not found");
-    }
-
-    if (groupTopicUpdateDto.getName() != null && !groupTopicUpdateDto.getName().trim().isEmpty()
-        && !groupTopicUpdateDto.getName().equals(groupTopicEntity.getName())) {
-      GroupTopicEntity nameExists = this.groupTopicRepository.findByName(groupTopicUpdateDto.getName()).orElse(null);
-      if (nameExists != null) {
-        return ResponseDto.badRequest(List.of("Group topic name already exists"));
-      }
-      groupTopicEntity.setSlug(generateUniqueSlug(groupTopicUpdateDto.getName()));
-    }
-
-    this.groupTopicConverter.copyToGroupTopicEntity(groupTopicUpdateDto, groupTopicEntity);
-
-    groupTopicEntity = this.groupTopicRepository.save(groupTopicEntity);
-
-    GroupTopicResponseDto groupTopicResponseDto = this.groupTopicConverter.toGroupTopicResponseDto(groupTopicEntity);
-    return ResponseDto.success(groupTopicResponseDto);
-  }
-
-  @Override
-  @Transactional
-  public ResponseEntity<ResponseDto<Object>> delete(Long id) {
-    GroupTopicEntity groupTopicEntity = this.groupTopicRepository.findById(id).orElse(null);
-    if (groupTopicEntity == null) {
-      return ResponseDto.notFound("Group topic not found");
-    }
-
-    this.groupTopicRepository.delete(groupTopicEntity);
-
-    return ResponseDto.success(null);
   }
 
   @Override

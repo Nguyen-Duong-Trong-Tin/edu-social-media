@@ -2,13 +2,18 @@ package com.eduSocialMedia.services.admin.impls;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.eduSocialMedia.converters.GroupMemberConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
+import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.groupMembers.AdminGroupMemberResponseDto;
 import com.eduSocialMedia.dtos.groupMembers.GroupMemberCreateDto;
+import com.eduSocialMedia.dtos.groupMembers.GroupMemberFindDto;
 import com.eduSocialMedia.dtos.groupMembers.GroupMemberResponseDto;
 import com.eduSocialMedia.dtos.groupMembers.GroupMemberUpdateDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
@@ -23,6 +28,7 @@ import com.eduSocialMedia.repositories.entities.GroupMemberEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminGroupMemberService;
+import com.eduSocialMedia.utils.QueryUtil;
 
 /**
  * Admins manage members of any group with any role, e.g. to give an existing or admin-created group its owner.
@@ -54,6 +60,21 @@ public class AdminGroupMemberServiceImpl implements AdminGroupMemberService {
     List<GroupMemberResponseDto> responseDtos = this.groupMemberRepository.findAllByGroupIdOrderByIdAsc(groupId)
         .stream().map(member -> this.groupMemberConverter.toGroupMemberResponseDto(member)).toList();
     return ResponseDto.success(responseDtos);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<ResponseSpecification<AdminGroupMemberResponseDto>>> findPage(Long groupId,
+      GroupMemberFindDto query, Pageable pageable) {
+    if (this.groupRepository.findByIdAndIsDeletedFalse(groupId).isEmpty()) {
+      return ResponseDto.notFound("Group not found");
+    }
+
+    Page<GroupMemberEntity> page = this.groupMemberRepository.findPage(groupId,
+        QueryUtil.containsPattern(query.getKeyword()), query.getRole(), query.getStatus(),
+        QueryUtil.unsorted(pageable));
+    return ResponseDto.success(ResponseSpecification.of(page,
+        page.getContent().stream().map(this.groupMemberConverter::toAdminGroupMemberResponseDto).toList()));
   }
 
   @Override
@@ -89,9 +110,15 @@ public class AdminGroupMemberServiceImpl implements AdminGroupMemberService {
   @Transactional
   public ResponseEntity<ResponseDto<GroupMemberResponseDto>> update(Long groupId, Long userId,
       GroupMemberUpdateDto updateDto) {
+    if (this.groupRepository.lockById(groupId).isEmpty()) {
+      return ResponseDto.notFound("Group not found");
+    }
     GroupMemberEntity member = this.groupMemberRepository.findByGroupIdAndUserId(groupId, userId).orElse(null);
     if (member == null) {
       return ResponseDto.notFound("Group member not found");
+    }
+    if (updateDto.getRole() != GroupMemberRoleEnum.OWNER && isLastOwner(member)) {
+      return ResponseDto.conflict(List.of("LAST_OWNER"));
     }
 
     GroupMemberRoleEnum oldRole = member.getRole();
@@ -107,14 +134,48 @@ public class AdminGroupMemberServiceImpl implements AdminGroupMemberService {
   @Override
   @Transactional
   public ResponseEntity<ResponseDto<Object>> delete(Long groupId, Long userId) {
+    if (this.groupRepository.lockById(groupId).isEmpty()) {
+      return ResponseDto.notFound("Group not found");
+    }
     GroupMemberEntity member = this.groupMemberRepository.findByGroupIdAndUserId(groupId, userId).orElse(null);
     if (member == null) {
       return ResponseDto.notFound("Group member not found");
+    }
+    if (isLastOwner(member)) {
+      return ResponseDto.conflict(List.of("LAST_OWNER"));
     }
 
     this.groupMemberRepository.delete(member);
     record(AuditActionEnum.DELETE, member, null);
     return ResponseDto.success(null);
+  }
+
+  @Override
+  @Transactional
+  public ResponseEntity<ResponseDto<GroupMemberResponseDto>> approve(Long groupId, Long userId) {
+    if (this.groupRepository.lockById(groupId).isEmpty()) {
+      return ResponseDto.notFound("Group not found");
+    }
+    GroupMemberEntity member = this.groupMemberRepository.findByGroupIdAndUserId(groupId, userId).orElse(null);
+    if (member == null) {
+      return ResponseDto.notFound("Group member not found");
+    }
+
+    // Approving twice changes nothing
+    if (member.getStatus() != GroupMemberStatusEnum.APPROVED) {
+      String detail = member.getStatus() + " → " + GroupMemberStatusEnum.APPROVED;
+      member.setStatus(GroupMemberStatusEnum.APPROVED);
+      member = this.groupMemberRepository.save(member);
+      record(AuditActionEnum.UPDATE, member, detail);
+    }
+    return ResponseDto.success(this.groupMemberConverter.toGroupMemberResponseDto(member));
+  }
+
+  // The caller holds the lock of the group
+  private boolean isLastOwner(GroupMemberEntity member) {
+    return member.getRole() == GroupMemberRoleEnum.OWNER && member.getStatus() == GroupMemberStatusEnum.APPROVED
+        && this.groupMemberRepository.countByGroupIdAndRoleAndStatus(member.getGroup().getId(),
+            GroupMemberRoleEnum.OWNER, GroupMemberStatusEnum.APPROVED) == 1;
   }
 
   // The id of the user, because the membership may be gone

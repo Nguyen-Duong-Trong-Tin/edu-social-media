@@ -6,4 +6,7 @@ import com.eduSocialMedia.repositories.entities.ChatMessageEntity;
 
 public interface ChatMessageRepositoryCustom {
   Specification<ChatMessageEntity> hasCriteria(ChatMessageFindDto query);
+
+  /** Not a conversation between friends. */
+  Specification<ChatMessageEntity> isInGroupRoom();
 }

@@ -6,4 +6,7 @@ import com.eduSocialMedia.repositories.entities.GroupTaskEntity;
 
 public interface GroupTaskRepositoryCustom {
   Specification<GroupTaskEntity> hasCriteria(GroupTaskFindDto query);
+
+  /** Neither hidden nor in a hidden or deleted group. */
+  Specification<GroupTaskEntity> isVisible();
 }

@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,7 +16,6 @@ import com.eduSocialMedia.annotations.Auth;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
-import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionCreateDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionFindDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionResponseDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionUpdateDto;
@@ -33,13 +31,6 @@ public class AdminGroupTaskSubmissionController {
 
   AdminGroupTaskSubmissionController(AdminGroupTaskSubmissionService groupTaskSubmissionService) {
     this.groupTaskSubmissionService = groupTaskSubmissionService;
-  }
-
-  @PostMapping
-  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.CREATE_GROUPS)
-  public ResponseEntity<ResponseDto<GroupTaskSubmissionResponseDto>> create(
-      @Valid @RequestBody GroupTaskSubmissionCreateDto createDto) {
-    return this.groupTaskSubmissionService.create(createDto);
   }
 
   @PatchMapping("/{id}")

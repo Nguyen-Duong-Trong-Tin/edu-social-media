@@ -24,9 +24,11 @@ public class GroupArticleConverter {
     GroupArticleResponseDto responseDto = this.modelMapper.map(entity, GroupArticleResponseDto.class);
     if (entity.getGroup() != null) {
       responseDto.setGroupId(entity.getGroup().getId());
+      responseDto.setGroupName(entity.getGroup().getName());
     }
     if (entity.getAuthor() != null) {
       responseDto.setAuthorId(entity.getAuthor().getId());
+      responseDto.setAuthorFullName(entity.getAuthor().getFullName());
     }
     return responseDto;
   }
