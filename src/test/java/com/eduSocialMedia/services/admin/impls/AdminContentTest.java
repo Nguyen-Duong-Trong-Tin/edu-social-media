@@ -52,6 +52,7 @@ import com.eduSocialMedia.services.admin.AdminChatRoomService;
 import com.eduSocialMedia.services.admin.AdminGroupArticleService;
 import com.eduSocialMedia.services.admin.AdminGroupMemberService;
 import com.eduSocialMedia.services.admin.AdminGroupService;
+import com.eduSocialMedia.services.admin.AdminGroupTopicService;
 import com.eduSocialMedia.services.admin.AdminTrashService;
 import com.eduSocialMedia.services.admin.AdminUserArticleService;
 import com.eduSocialMedia.services.admin.AdminUserService;
@@ -74,6 +75,8 @@ class AdminContentTest extends AdminTestBase {
   private AdminGroupMemberService memberService;
   @Autowired
   private AdminGroupService groupService;
+  @Autowired
+  private AdminGroupTopicService topicService;
   @Autowired
   private AdminGroupArticleService groupArticleService;
   @Autowired
@@ -132,6 +135,19 @@ class AdminContentTest extends AdminTestBase {
     join(binh, GroupMemberRoleEnum.MEMBER, GroupMemberStatusEnum.PENDING);
     assertThat(data(groupService.find(waiting, PAGE)).getItems()).singleElement()
         .satisfies(item -> assertThat(item.getId()).isEqualTo(group.getId()));
+  }
+
+  @Test
+  void aTopicStaysWhileAGroupHasItEvenInTheTrash() {
+    Long topicId = group.getGroupTopic().getId();
+    assertError(topicService.delete(topicId), 409, "TOPIC_IN_USE");
+    data(groupService.delete(group.getId()));
+    assertError(topicService.delete(topicId), 409, "TOPIC_IN_USE");
+
+    group.setGroupTopic(createGroup("Nhóm khác").getGroupTopic());
+    groupRepository.saveAndFlush(group);
+    data(topicService.delete(topicId));
+    assertThat(groupTopicRepository.existsById(topicId)).isFalse();
   }
 
   @Test

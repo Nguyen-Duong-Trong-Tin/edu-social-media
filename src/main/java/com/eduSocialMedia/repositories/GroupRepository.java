@@ -30,6 +30,9 @@ public interface GroupRepository extends JpaRepository<GroupEntity, Long>, JpaSp
 
   Optional<GroupEntity> findByIdAndIsDeletedFalse(Long id);
 
+  /** Also when the group is in the trash. */
+  boolean existsByGroupTopicId(Long groupTopicId);
+
   Optional<GroupEntity> findByIdAndIsDeletedFalseAndIsActiveTrue(Long id);
 
   /**

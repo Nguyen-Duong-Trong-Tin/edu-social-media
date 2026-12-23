@@ -18,6 +18,7 @@ import com.eduSocialMedia.dtos.groupTopics.GroupTopicResponseDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicUpdateDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
+import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.GroupTopicRepository;
 import com.eduSocialMedia.repositories.entities.GroupTopicEntity;
 import com.eduSocialMedia.services.AuditLogService;
@@ -28,12 +29,14 @@ import com.eduSocialMedia.utils.AuditChanges;
 public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
   private final GroupTopicConverter groupTopicConverter;
   private final GroupTopicRepository groupTopicRepository;
+  private final GroupRepository groupRepository;
   private final AuditLogService auditLogService;
 
   AdminGroupTopicServiceImpl(GroupTopicConverter groupTopicConverter, GroupTopicRepository groupTopicRepository,
-      AuditLogService auditLogService) {
+      GroupRepository groupRepository, AuditLogService auditLogService) {
     this.groupTopicConverter = groupTopicConverter;
     this.groupTopicRepository = groupTopicRepository;
+    this.groupRepository = groupRepository;
     this.auditLogService = auditLogService;
   }
 
@@ -117,6 +120,10 @@ public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
     GroupTopicEntity groupTopicEntity = this.groupTopicRepository.findById(id).orElse(null);
     if (groupTopicEntity == null) {
       return ResponseDto.notFound("Group topic not found");
+    }
+
+    if (this.groupRepository.existsByGroupTopicId(id)) {
+      return ResponseDto.conflict(List.of("TOPIC_IN_USE"));
     }
 
     this.groupTopicRepository.delete(groupTopicEntity);
