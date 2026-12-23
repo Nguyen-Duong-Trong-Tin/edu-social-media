@@ -76,7 +76,7 @@ public class AdminMeetingRecordingServiceImpl implements AdminMeetingRecordingSe
     }
     this.meetingRecordingService.delete(recording);
     this.auditLogService.recordDone(AuditActionEnum.DELETE, AuditTargetEnum.MEETING_RECORDING, id,
-        recording.getFileName(), null);
+        recording.getMeeting().getTitle(), null);
     return ResponseDto.success(null);
   }
 }
