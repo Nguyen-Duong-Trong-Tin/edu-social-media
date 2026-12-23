@@ -13,17 +13,25 @@ import com.eduSocialMedia.converters.AccountConverter;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountMeResponseDto;
+import com.eduSocialMedia.dtos.accounts.AccountProfileUpdateDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthRefreshTokenDto;
 import com.eduSocialMedia.dtos.auth.AuthRefreshTokenResponseDto;
+import com.eduSocialMedia.dtos.auth.ChangePasswordDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.repositories.AccountRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.AccountEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminAuthService;
+import com.eduSocialMedia.utils.AuditChanges;
+import com.eduSocialMedia.utils.CurrentAccountUtil;
 import com.eduSocialMedia.utils.JwtUtil;
 import com.eduSocialMedia.utils.LoginAttemptUtil;
+import com.eduSocialMedia.utils.PasswordUtil;
 import com.eduSocialMedia.utils.PermissionUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 
@@ -39,11 +47,15 @@ public class AdminAuthServiceImpl implements AdminAuthService {
   private final TokenVersionUtil tokenVersionUtil;
   private final PermissionUtil permissionUtil;
   private final LoginAttemptUtil loginAttemptUtil;
+  private final CurrentAccountUtil currentAccountUtil;
+  private final AuditLogService auditLogService;
+  private final PasswordUtil passwordUtil;
 
   AdminAuthServiceImpl(HttpServletRequest request, AccountConverter accountConverter, UserConverter userConverter,
-      PasswordEncoder passwordEncoder,
-      JwtUtil jwtUtil, AccountRepository accountRepository, UserRepository userRepository,
-      TokenVersionUtil tokenVersionUtil, PermissionUtil permissionUtil, LoginAttemptUtil loginAttemptUtil) {
+      PasswordEncoder passwordEncoder, JwtUtil jwtUtil, AccountRepository accountRepository,
+      UserRepository userRepository, TokenVersionUtil tokenVersionUtil, PermissionUtil permissionUtil,
+      LoginAttemptUtil loginAttemptUtil, CurrentAccountUtil currentAccountUtil, AuditLogService auditLogService,
+      PasswordUtil passwordUtil) {
     this.request = request;
     this.accountConverter = accountConverter;
     this.passwordEncoder = passwordEncoder;
@@ -52,6 +64,9 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     this.tokenVersionUtil = tokenVersionUtil;
     this.permissionUtil = permissionUtil;
     this.loginAttemptUtil = loginAttemptUtil;
+    this.currentAccountUtil = currentAccountUtil;
+    this.auditLogService = auditLogService;
+    this.passwordUtil = passwordUtil;
   }
 
   @Override
@@ -182,6 +197,36 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     Map<String, String> userData = (Map<String, String>) validationStatusAC.get("data");
     this.tokenVersionUtil.revokeTokens(userData.get("email"), userData.get("role"));
 
+    return ResponseDto.success(null);
+  }
+
+  @Override
+  @Transactional
+  public ResponseEntity<ResponseDto<AccountMeResponseDto>> updateProfile(AccountProfileUpdateDto dto) {
+    AccountEntity account = this.currentAccountUtil.get();
+    AuditChanges changes = AuditChanges.between(dto, account);
+    account.setFullName(dto.getFullName().trim());
+    this.accountRepository.save(account);
+    this.auditLogService.recordUpdate(AuditTargetEnum.ACCOUNT, account.getId(), account.getFullName(), changes);
+
+    return ResponseDto.success(this.accountConverter.toAccountMeResponseDto(account,
+        this.permissionUtil.getAccountPermissionCodes(account.getUserName())));
+  }
+
+  @Override
+  @Transactional
+  public ResponseEntity<ResponseDto<Object>> changePassword(ChangePasswordDto dto) {
+    AccountEntity account = this.currentAccountUtil.get();
+    ResponseEntity<ResponseDto<Object>> error = this.passwordUtil.checkChange(LoginAttemptUtil.ACCOUNT_SCOPE,
+        account.getUserName(), account.getPassword(), dto);
+    if (error != null) {
+      return error;
+    }
+
+    account.setPassword(this.passwordUtil.encode(dto.getNewPassword()));
+    this.tokenVersionUtil.revokeTokens(account);
+    this.auditLogService.record(AuditActionEnum.UPDATE, AuditTargetEnum.ACCOUNT, account.getId(),
+        account.getFullName(), "password");
     return ResponseDto.success(null);
   }
 }

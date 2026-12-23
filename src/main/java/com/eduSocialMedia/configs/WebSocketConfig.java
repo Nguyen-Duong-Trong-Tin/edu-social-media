@@ -9,6 +9,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 
 @Configuration
 @EnableWebSocketMessageBroker
@@ -16,11 +17,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
   private static final long HEARTBEAT_MS = 10_000;
 
   private final StompAuthChannelInterceptor stompAuthChannelInterceptor;
+  private final WebSocketSessionRegistry webSocketSessionRegistry;
   private final String allowedOrigins;
 
   WebSocketConfig(StompAuthChannelInterceptor stompAuthChannelInterceptor,
+      WebSocketSessionRegistry webSocketSessionRegistry,
       @Value("${cors.allowed_origins}") String allowedOrigins) {
     this.stompAuthChannelInterceptor = stompAuthChannelInterceptor;
+    this.webSocketSessionRegistry = webSocketSessionRegistry;
     this.allowedOrigins = allowedOrigins;
   }
 
@@ -41,6 +45,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
   @Override
   public void configureClientInboundChannel(ChannelRegistration registration) {
     registration.interceptors(this.stompAuthChannelInterceptor);
+  }
+
+  @Override
+  public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
+    registration.addDecoratorFactory(this.webSocketSessionRegistry);
   }
 
   // Sends the heartbeats. Separate from the taskScheduler of the @Scheduled jobs

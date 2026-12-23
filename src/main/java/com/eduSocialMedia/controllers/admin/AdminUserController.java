@@ -18,15 +18,22 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.eduSocialMedia.annotations.Auth;
 import com.eduSocialMedia.contants.PermissionCode;
+import com.eduSocialMedia.dtos.BulkResultDto;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.auth.TemporaryPasswordResponseDto;
 import com.eduSocialMedia.dtos.users.AdminUserResponseDto;
+import com.eduSocialMedia.dtos.users.UserBulkDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
+import com.eduSocialMedia.dtos.users.UserGroupResponseDto;
+import com.eduSocialMedia.dtos.users.UserLockDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
+import com.eduSocialMedia.dtos.users.UserSummaryDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
+import com.eduSocialMedia.services.admin.AdminUserModerationService;
 import com.eduSocialMedia.services.admin.AdminUserService;
 
 import jakarta.validation.Valid;
@@ -35,9 +42,11 @@ import jakarta.validation.Valid;
 @RequestMapping("/v1/admin/users")
 public class AdminUserController {
   private final AdminUserService userService;
+  private final AdminUserModerationService moderationService;
 
-  AdminUserController(AdminUserService userService) {
+  AdminUserController(AdminUserService userService, AdminUserModerationService moderationService) {
     this.userService = userService;
+    this.moderationService = moderationService;
   }
 
   @PostMapping
@@ -70,6 +79,57 @@ public class AdminUserController {
   public ResponseEntity<ResponseDto<ResponseSpecification<AdminUserResponseDto>>> find(UserFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.userService.find(query, pageable);
+  }
+
+  @GetMapping("/export")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = { PermissionCode.EXPORT_DATA, PermissionCode.VIEW_USERS })
+  public ResponseEntity<byte[]> export(UserFindDto query, Pageable pageable) {
+    return this.userService.export(query, pageable);
+  }
+
+  // The permission depends on the action: the service checks it
+  @PostMapping("/bulk")
+  @Auth({ AuthTypeEnum.ACCOUNT })
+  public ResponseEntity<ResponseDto<BulkResultDto>> bulk(@Valid @RequestBody UserBulkDto userBulkDto) {
+    return this.moderationService.bulk(userBulkDto);
+  }
+
+  @PostMapping("/{id}/lock")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.LOCK_USERS)
+  public ResponseEntity<ResponseDto<AdminUserResponseDto>> lock(@PathVariable Long id,
+      @Valid @RequestBody UserLockDto userLockDto) {
+    return this.moderationService.lock(id, userLockDto);
+  }
+
+  @PostMapping("/{id}/unlock")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.LOCK_USERS)
+  public ResponseEntity<ResponseDto<AdminUserResponseDto>> unlock(@PathVariable Long id) {
+    return this.moderationService.unlock(id);
+  }
+
+  @PostMapping("/{id}/force-logout")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.LOCK_USERS)
+  public ResponseEntity<ResponseDto<Object>> forceLogout(@PathVariable Long id) {
+    return this.moderationService.forceLogout(id);
+  }
+
+  @PostMapping("/{id}/reset-password")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_USERS)
+  public ResponseEntity<ResponseDto<TemporaryPasswordResponseDto>> resetPassword(@PathVariable Long id) {
+    return this.moderationService.resetPassword(id);
+  }
+
+  @GetMapping("/{id}/summary")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_USERS)
+  public ResponseEntity<ResponseDto<UserSummaryDto>> findSummary(@PathVariable Long id) {
+    return this.userService.findSummary(id);
+  }
+
+  @GetMapping("/{id}/groups")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.VIEW_USERS)
+  public ResponseEntity<ResponseDto<ResponseSpecification<UserGroupResponseDto>>> findGroups(@PathVariable Long id,
+      Pageable pageable) {
+    return this.userService.findGroups(id, pageable);
   }
 
   @GetMapping("/{id}")

@@ -1,5 +1,6 @@
 package com.eduSocialMedia.repositories;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +20,8 @@ import jakarta.persistence.LockModeType;
 
 public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpecificationExecutor<UserEntity>, UserRepositoryCustom {
   Optional<UserEntity> findByEmail(String email);
+
+  Optional<UserEntity> findByEmailAndIsDeletedFalse(String email);
 
   Optional<UserEntity> findByEmailAndIsDeletedFalseAndIsActiveTrue(String email);
 
@@ -45,6 +49,19 @@ public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpec
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from UserEntity u where u.id in :ids order by u.id asc")
   List<UserEntity> lockAllByIds(@Param("ids") Collection<Long> ids);
+
+  @Query("select u.id from UserEntity u where u.isActive = false and u.isDeleted = false and u.lockedUntil <= :now"
+      + " order by u.id asc")
+  List<Long> findIdsWithExpiredLock(@Param("now") LocalDateTime now);
+
+  /**
+   * 1 for the caller that unlocks the user, 0 when the lock goes on or somebody else ended it.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query("update UserEntity u set u.isActive = true, u.lockedReason = null, u.lockedAt = null, u.lockedUntil = null,"
+      + " u.lockedByAccountId = null where u.id = :id and u.isActive = false and u.isDeleted = false"
+      + " and u.lockedUntil <= :now")
+  int unlockExpired(@Param("id") Long id, @Param("now") LocalDateTime now);
 
   /**
    * Active, not deleted users other than excludedId whose full name matches namePattern (case-insensitive LIKE,

@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -37,6 +39,16 @@ public interface GroupMemberRepository extends JpaRepository<GroupMemberEntity, 
       + " where gm.user.id = :userId and gm.status = :status and gm.group.isDeleted = false")
   List<Long> findGroupIdsByUserIdAndStatus(@Param("userId") Long userId,
       @Param("status") GroupMemberStatusEnum status);
+
+  @Query("select count(gm) from GroupMemberEntity gm"
+      + " where gm.user.id = :userId and gm.status = :status and gm.group.isDeleted = false")
+  long countGroups(@Param("userId") Long userId, @Param("status") GroupMemberStatusEnum status);
+
+  @Query(value = "select gm from GroupMemberEntity gm join fetch gm.group g"
+      + " where gm.user.id = :userId and g.isDeleted = false order by g.name asc, g.id asc",
+      countQuery = "select count(gm) from GroupMemberEntity gm"
+          + " where gm.user.id = :userId and gm.group.isDeleted = false")
+  Page<GroupMemberEntity> findPageWithGroupByUserId(@Param("userId") Long userId, Pageable pageable);
 
   @Query("select gm.user.id from GroupMemberEntity gm"
       + " where gm.group.id = :groupId and gm.status = :status and gm.role in :roles order by gm.id asc")

@@ -9,6 +9,7 @@ import com.eduSocialMedia.dtos.accounts.AccountCreateDto;
 import com.eduSocialMedia.dtos.accounts.AccountFindDto;
 import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountUpdateDto;
+import com.eduSocialMedia.dtos.auth.TemporaryPasswordResponseDto;
 
 public interface AdminAccountService {
   ResponseEntity<ResponseDto<AccountResponseDto>> create(AccountCreateDto accountCreateDto);
@@ -21,4 +22,10 @@ public interface AdminAccountService {
       Pageable pageable);
 
   ResponseEntity<ResponseDto<AccountResponseDto>> findById(Long id);
+
+  ResponseEntity<ResponseDto<AccountResponseDto>> lock(Long id);
+
+  ResponseEntity<ResponseDto<AccountResponseDto>> unlock(Long id);
+
+  ResponseEntity<ResponseDto<TemporaryPasswordResponseDto>> resetPassword(Long id);
 }

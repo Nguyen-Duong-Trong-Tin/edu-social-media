@@ -80,6 +80,44 @@ class EndpointSecurityTest {
     });
   }
 
+  // Those that need no more than a login check the rest themselves, or only touch the caller's own account
+  @Test
+  void everyAdminEndpointIsForAccountsWithAPermission() throws ClassNotFoundException {
+    List<String> withoutPermission = new ArrayList<>();
+    for (Method endpoint : endpoints("Admin")) {
+      String name = endpoint.getDeclaringClass().getSimpleName() + "." + endpoint.getName();
+      Auth auth = endpoint.getAnnotation(Auth.class);
+      if (auth != null) {
+        assertThat(auth.value()).as(name).containsExactly(AuthTypeEnum.ACCOUNT);
+      }
+      if (auth == null || auth.permissions().length == 0) {
+        withoutPermission.add(name);
+      }
+    }
+    assertThat(withoutPermission).containsExactlyInAnyOrder("AdminAuthController.login",
+        "AdminAuthController.refreshToken", "AdminAuthController.me", "AdminAuthController.verifyToken",
+        "AdminAuthController.logout", "AdminAuthController.updateProfile", "AdminAuthController.changePassword",
+        "AdminUserController.bulk",
+        // The menu of the admin app, and an unfinished endpoint that AuthInterceptor refuses
+        "AdminSettingSidebarLinkController.find", "AdminSettingSidebarLinkController.findById",
+        "AdminUserArticleFileController.create");
+  }
+
+  @Test
+  void moderatingUsersNeedsTheRightPermission() throws ClassNotFoundException {
+    for (Method endpoint : endpoints("AdminUserController")) {
+      String[] permissions = endpoint.getAnnotation(Auth.class).permissions();
+      switch (endpoint.getName()) {
+        case "lock", "unlock", "forceLogout" -> assertThat(permissions).containsExactly(PermissionCode.LOCK_USERS);
+        case "resetPassword" -> assertThat(permissions).containsExactly(PermissionCode.EDIT_USERS);
+        case "export" ->
+          assertThat(permissions).containsExactlyInAnyOrder(PermissionCode.EXPORT_DATA, PermissionCode.VIEW_USERS);
+        default -> {
+        }
+      }
+    }
+  }
+
   private static List<Method> endpoints(String... controllerNames) throws ClassNotFoundException {
     ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
     scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));

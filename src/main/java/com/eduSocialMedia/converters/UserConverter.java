@@ -8,8 +8,11 @@ import com.eduSocialMedia.dtos.auth.AuthRegisterResponseDto;
 import com.eduSocialMedia.dtos.users.AdminUserResponseDto;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
+import com.eduSocialMedia.dtos.users.UserGroupResponseDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
+import com.eduSocialMedia.repositories.entities.GroupEntity;
+import com.eduSocialMedia.repositories.entities.GroupMemberEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 
 @Component
@@ -36,6 +39,13 @@ public class UserConverter {
     AdminUserResponseDto dto = this.modelMapper.map(userEntity, AdminUserResponseDto.class);
     dto.setFriendCount(friendCount);
     return dto;
+  }
+
+  public UserGroupResponseDto toUserGroupDto(GroupMemberEntity member) {
+    GroupEntity group = member.getGroup();
+    return UserGroupResponseDto.builder().groupId(group.getId()).name(group.getName()).slug(group.getSlug())
+        .avatar(group.getAvatar()).isActive(group.getIsActive()).role(member.getRole()).status(member.getStatus())
+        .joinedAt(member.getCreatedAt()).build();
   }
 
   public UserBriefResponseDto toUserBriefResponseDto(UserEntity userEntity) {

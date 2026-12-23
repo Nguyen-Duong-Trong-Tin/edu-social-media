@@ -21,6 +21,7 @@ import com.eduSocialMedia.dtos.accounts.AccountCreateDto;
 import com.eduSocialMedia.dtos.accounts.AccountFindDto;
 import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountUpdateDto;
+import com.eduSocialMedia.dtos.auth.TemporaryPasswordResponseDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.services.admin.AdminAccountService;
 
@@ -59,6 +60,24 @@ public class AdminAccountController {
   public ResponseEntity<ResponseDto<ResponseSpecification<AccountResponseDto>>> find(AccountFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.accountService.find(query, pageable);
+  }
+
+  @PostMapping("/{id}/lock")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_ACCOUNTS)
+  public ResponseEntity<ResponseDto<AccountResponseDto>> lock(@PathVariable Long id) {
+    return this.accountService.lock(id);
+  }
+
+  @PostMapping("/{id}/unlock")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_ACCOUNTS)
+  public ResponseEntity<ResponseDto<AccountResponseDto>> unlock(@PathVariable Long id) {
+    return this.accountService.unlock(id);
+  }
+
+  @PostMapping("/{id}/reset-password")
+  @Auth(value = { AuthTypeEnum.ACCOUNT }, permissions = PermissionCode.EDIT_ACCOUNTS)
+  public ResponseEntity<ResponseDto<TemporaryPasswordResponseDto>> resetPassword(@PathVariable Long id) {
+    return this.accountService.resetPassword(id);
   }
 
   @GetMapping("/{id}")

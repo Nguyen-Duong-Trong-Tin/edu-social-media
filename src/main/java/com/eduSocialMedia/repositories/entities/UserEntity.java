@@ -61,6 +61,22 @@ public class UserEntity extends ModeratedEntity {
   @Column(name = "locked_by_account_id")
   private Long lockedByAccountId;
 
+  public void lock(String reason, LocalDateTime now, LocalDateTime until, Long accountId) {
+    setIsActive(false);
+    this.lockedReason = reason;
+    this.lockedAt = now;
+    this.lockedUntil = until;
+    this.lockedByAccountId = accountId;
+  }
+
+  public void unlock() {
+    setIsActive(true);
+    this.lockedReason = null;
+    this.lockedAt = null;
+    this.lockedUntil = null;
+    this.lockedByAccountId = null;
+  }
+
   @OneToMany(mappedBy = "user")
   private List<UserArticleEntity> userArticles;
 

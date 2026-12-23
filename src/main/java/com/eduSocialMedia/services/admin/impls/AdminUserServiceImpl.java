@@ -1,11 +1,27 @@
 package com.eduSocialMedia.services.admin.impls;
 
+import java.beans.PropertyDescriptor;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import org.springframework.beans.BeanWrapper;
+import org.springframework.beans.PropertyAccessorFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,25 +34,41 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.users.AdminUserResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
+import com.eduSocialMedia.dtos.users.UserGroupResponseDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
+import com.eduSocialMedia.dtos.users.UserSummaryDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
+import com.eduSocialMedia.enums.GroupMemberStatusEnum;
 import com.eduSocialMedia.enums.UserUploadTypeEnum;
+import com.eduSocialMedia.repositories.AccountRepository;
+import com.eduSocialMedia.repositories.GroupMemberRepository;
+import com.eduSocialMedia.repositories.GroupTaskSubmissionRepository;
+import com.eduSocialMedia.repositories.MeetingRepository;
+import com.eduSocialMedia.repositories.UserArticleRepository;
 import com.eduSocialMedia.repositories.UserRepository;
+import com.eduSocialMedia.repositories.entities.AccountEntity;
+import com.eduSocialMedia.repositories.entities.GroupMemberEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
 import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.CloudinaryService;
 import com.eduSocialMedia.services.admin.AdminUserService;
 import com.eduSocialMedia.utils.AdminDeletionUtil;
 import com.eduSocialMedia.utils.AuditChanges;
+import com.eduSocialMedia.utils.CsvUtil;
 import com.eduSocialMedia.utils.FriendshipUtil;
+import com.eduSocialMedia.utils.QueryUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 
 @Service("adminUserServiceImpl")
 public class AdminUserServiceImpl implements AdminUserService {
+  private static final Set<String> SORTABLE = Set.of("createdAt", "fullName");
+  private static final int EXPORT_LIMIT = 10_000;
+  private static final DateTimeFormatter EXPORT_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
   private final UserConverter userConverter;
   private final CloudinaryService cloudinaryService;
   private final UserRepository userRepository;
@@ -47,11 +79,18 @@ public class AdminUserServiceImpl implements AdminUserService {
   private final AuditLogService auditLogService;
   private final AdminDeletionUtil adminDeletionUtil;
   private final TransactionTemplate transactionTemplate;
+  private final AccountRepository accountRepository;
+  private final GroupMemberRepository groupMemberRepository;
+  private final UserArticleRepository userArticleRepository;
+  private final GroupTaskSubmissionRepository groupTaskSubmissionRepository;
+  private final MeetingRepository meetingRepository;
 
   AdminUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService, UserRepository userRepository,
       PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
       FriendshipUtil friendshipUtil, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil,
-      TransactionTemplate transactionTemplate) {
+      TransactionTemplate transactionTemplate, AccountRepository accountRepository,
+      GroupMemberRepository groupMemberRepository, UserArticleRepository userArticleRepository,
+      GroupTaskSubmissionRepository groupTaskSubmissionRepository, MeetingRepository meetingRepository) {
     this.userConverter = userConverter;
     this.cloudinaryService = cloudinaryService;
     this.userRepository = userRepository;
@@ -62,6 +101,11 @@ public class AdminUserServiceImpl implements AdminUserService {
     this.auditLogService = auditLogService;
     this.adminDeletionUtil = adminDeletionUtil;
     this.transactionTemplate = transactionTemplate;
+    this.accountRepository = accountRepository;
+    this.groupMemberRepository = groupMemberRepository;
+    this.userArticleRepository = userArticleRepository;
+    this.groupTaskSubmissionRepository = groupTaskSubmissionRepository;
+    this.meetingRepository = meetingRepository;
   }
 
   @Override
@@ -191,7 +235,7 @@ public class AdminUserServiceImpl implements AdminUserService {
   public ResponseEntity<ResponseDto<ResponseSpecification<AdminUserResponseDto>>> find(UserFindDto query,
       Pageable pageable) {
     Specification<UserEntity> userSpec = this.userRepository.hasCriteria(query);
-    Page<UserEntity> userPage = this.userRepository.findAll(userSpec, pageable);
+    Page<UserEntity> userPage = this.userRepository.findAll(userSpec, QueryUtil.sortedBy(pageable, SORTABLE));
 
     List<UserEntity> items = userPage.getContent();
 
@@ -211,7 +255,83 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     AdminUserResponseDto userResponseDto = this.userConverter.toAdminUserResponseDto(userEntity,
         this.friendshipUtil.friendCounts(List.of(id)).get(id));
+    if (userEntity.getLockedByAccountId() != null) {
+      userResponseDto.setLockedByName(this.accountRepository.findById(userEntity.getLockedByAccountId())
+          .map(AccountEntity::getFullName).orElse(null));
+    }
     return ResponseDto.success(userResponseDto);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<UserSummaryDto>> findSummary(Long id) {
+    if (this.userRepository.findByIdAndIsDeletedFalse(id).isEmpty()) {
+      return ResponseDto.notFound("User not found");
+    }
+
+    return ResponseDto.success(UserSummaryDto.builder()
+        .friendCount(this.friendshipUtil.friendCounts(List.of(id)).get(id))
+        .groupCount(this.groupMemberRepository.countGroups(id, GroupMemberStatusEnum.APPROVED))
+        .articleCount(this.userArticleRepository.countByUserIdAndIsDeletedFalse(id))
+        .submissionCount(this.groupTaskSubmissionRepository.countByUserIdAndIsDeletedFalse(id))
+        .hostedMeetingCount(this.meetingRepository.countByHostIdAndIsDeletedFalse(id))
+        .build());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseEntity<ResponseDto<ResponseSpecification<UserGroupResponseDto>>> findGroups(Long id,
+      Pageable pageable) {
+    if (this.userRepository.findByIdAndIsDeletedFalse(id).isEmpty()) {
+      return ResponseDto.notFound("User not found");
+    }
+
+    Page<GroupMemberEntity> page = this.groupMemberRepository.findPageWithGroupByUserId(id,
+        QueryUtil.unsorted(pageable));
+    return ResponseDto.success(
+        ResponseSpecification.of(page, page.getContent().stream().map(this.userConverter::toUserGroupDto).toList()));
+  }
+
+  @Override
+  @Transactional
+  public ResponseEntity<byte[]> export(UserFindDto query, Pageable pageable) {
+    Sort sort = QueryUtil.sortedBy(pageable, SORTABLE).getSort();
+    List<UserEntity> users = this.userRepository.findBy(this.userRepository.hasCriteria(query),
+        found -> found.sortBy(sort).limit(EXPORT_LIMIT + 1).all());
+    boolean truncated = users.size() > EXPORT_LIMIT;
+    if (truncated) {
+      users = users.subList(0, EXPORT_LIMIT);
+    }
+
+    List<List<?>> rows = new ArrayList<>();
+    rows.add(List.of("ID", "Họ tên", "Email", "Trạng thái", "Lý do khoá", "Khoá đến", "Ngày tham gia"));
+    for (UserEntity user : users) {
+      rows.add(Arrays.asList(user.getId(), user.getFullName(), user.getEmail(),
+          Boolean.TRUE.equals(user.getIsActive()) ? "Hoạt động" : "Bị khoá", user.getLockedReason(),
+          format(user.getLockedUntil()), format(user.getCreatedAt())));
+    }
+    this.auditLogService.record(AuditActionEnum.EXPORT, AuditTargetEnum.USER, null, users.size() + " người dùng",
+        describe(query));
+
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        .header(HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment().filename("nguoi-dung.csv").build().toString())
+        .header("X-Truncated", String.valueOf(truncated))
+        .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+        .body(CsvUtil.toCsv(rows));
+  }
+
+  private static String format(LocalDateTime time) {
+    return time == null ? null : EXPORT_TIME.format(time);
+  }
+
+  // The filters that were used, or null when there were none
+  private static String describe(UserFindDto query) {
+    BeanWrapper filters = PropertyAccessorFactory.forBeanPropertyAccess(query);
+    String description = Stream.of(filters.getPropertyDescriptors()).map(PropertyDescriptor::getName)
+        .filter(name -> !name.equals("class") && filters.getPropertyValue(name) != null)
+        .map(name -> name + "=" + filters.getPropertyValue(name)).collect(Collectors.joining(", "));
+    return description.isEmpty() ? null : description;
   }
 
   private String generateSlug(String fullName) {

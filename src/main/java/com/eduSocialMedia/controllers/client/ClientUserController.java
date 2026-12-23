@@ -23,6 +23,7 @@ import com.eduSocialMedia.annotations.CurrentUser;
 import com.eduSocialMedia.contants.PermissionCode;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.auth.ChangePasswordDto;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
 import com.eduSocialMedia.dtos.users.UserFindDto;
@@ -75,6 +76,13 @@ public class ClientUserController {
   public ResponseEntity<ResponseDto<ResponseSpecification<UserResponseDto>>> find(UserFindDto query,
       @PageableDefault(sort = "id", direction = Direction.DESC) Pageable pageable) {
     return this.userService.find(query, pageable);
+  }
+
+  @PostMapping("/me/change-password")
+  @Auth({ AuthTypeEnum.USER })
+  public ResponseEntity<ResponseDto<Object>> changePassword(@Valid @RequestBody ChangePasswordDto changePasswordDto,
+      @CurrentUser UserEntity me) {
+    return this.userService.changePassword(changePasswordDto, me);
   }
 
   // Finds people to invite: q (2+ characters) matches part of the name or the whole email; limit 10 by default, 20 max

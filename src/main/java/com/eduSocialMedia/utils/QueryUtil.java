@@ -9,7 +9,10 @@ import jakarta.persistence.criteria.Root;
 
 import java.util.List;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Set;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 
@@ -18,6 +21,7 @@ public class QueryUtil {
   public static final char LIKE_ESCAPE = '!';
 
   private static final int MAX_PAGE_SIZE = 50;
+  private static final int MAX_ADMIN_PAGE_SIZE = 100;
 
   /** Pattern for "contains the keyword". Matches everything when there is none. */
   public static String containsPattern(String keyword) {
@@ -32,6 +36,18 @@ public class QueryUtil {
   /** Like unsorted, for queries whose order is always the same. */
   public static Pageable sorted(Pageable pageable, Sort sort) {
     return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE), sort);
+  }
+
+  /**
+   * For lists sorted by the columns the caller picks. Other columns are dropped: sorting by one, e.g. the password,
+   * tells something about its values. The newest come first otherwise, and pages have at most 100 rows.
+   */
+  public static Pageable sortedBy(Pageable pageable, Set<String> allowed) {
+    List<Sort.Order> orders = new ArrayList<>(
+        pageable.getSort().stream().filter(order -> allowed.contains(order.getProperty())).toList());
+    orders.add(Sort.Order.desc("id"));
+    return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_ADMIN_PAGE_SIZE),
+        Sort.by(orders));
   }
 
   // Makes %, _ and the escape character itself match literally
@@ -81,6 +97,22 @@ public class QueryUtil {
           predicates.add(cb.like(
                   cb.lower(root.get(fieldName)),
                   "%" + fieldValue.toLowerCase()));
+      }
+  }
+
+  // --- KEYWORD (contained in any of the fields, wildcards match literally) ---
+  public static <T> void addKeywordPredicate(
+          Root<T> root,
+          CriteriaBuilder cb,
+          List<Predicate> predicates,
+          String keyword,
+          String... fieldNames) {
+
+      if (!ValidationUtil.isNullOrEmpty(keyword)) {
+          String pattern = containsPattern(keyword).toLowerCase();
+          predicates.add(cb.or(Arrays.stream(fieldNames)
+                  .map(fieldName -> cb.like(cb.lower(root.get(fieldName)), pattern, '!'))
+                  .toArray(Predicate[]::new)));
       }
   }
 

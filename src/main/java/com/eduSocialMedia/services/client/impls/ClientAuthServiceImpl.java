@@ -6,6 +6,7 @@ import com.eduSocialMedia.converters.UserConverter;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,6 +29,7 @@ import com.eduSocialMedia.repositories.AccountRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.AccountEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.UserLockService;
 import com.eduSocialMedia.services.client.ClientAuthService;
 import com.eduSocialMedia.utils.JwtUtil;
 import com.eduSocialMedia.utils.LoginAttemptUtil;
@@ -46,11 +48,12 @@ public class ClientAuthServiceImpl implements ClientAuthService {
   private final UserRepository userRepository;
   private final TokenVersionUtil tokenVersionUtil;
   private final LoginAttemptUtil loginAttemptUtil;
+  private final UserLockService userLockService;
 
   ClientAuthServiceImpl(HttpServletRequest request, AccountConverter accountConverter, UserConverter userConverter,
-      PasswordEncoder passwordEncoder,
-      JwtUtil jwtUtil, AccountRepository accountRepository, UserRepository userRepository,
-      TokenVersionUtil tokenVersionUtil, LoginAttemptUtil loginAttemptUtil) {
+      PasswordEncoder passwordEncoder, JwtUtil jwtUtil, AccountRepository accountRepository,
+      UserRepository userRepository, TokenVersionUtil tokenVersionUtil, LoginAttemptUtil loginAttemptUtil,
+      UserLockService userLockService) {
     this.request = request;
     this.accountConverter = accountConverter;
     this.userConverter = userConverter;
@@ -60,6 +63,7 @@ public class ClientAuthServiceImpl implements ClientAuthService {
     this.userRepository = userRepository;
     this.tokenVersionUtil = tokenVersionUtil;
     this.loginAttemptUtil = loginAttemptUtil;
+    this.userLockService = userLockService;
   }
 
   @Override
@@ -102,7 +106,7 @@ public class ClientAuthServiceImpl implements ClientAuthService {
   }
 
   @Override
-  @Transactional(readOnly = true)
+  @Transactional
   public ResponseEntity<ResponseDto<AuthUserLoginResponseDto>> loginUser(AuthUserLoginDto authUserLoginDto) {
     String attemptKey = this.loginAttemptUtil.loginKey(LoginAttemptUtil.USER_SCOPE, request.getRemoteAddr(),
         authUserLoginDto.getEmail());
@@ -113,7 +117,7 @@ public class ClientAuthServiceImpl implements ClientAuthService {
     }
 
     UserEntity userEntity = this.userRepository
-        .findByEmailAndIsDeletedFalseAndIsActiveTrue(authUserLoginDto.getEmail()).orElse(null);
+        .findByEmailAndIsDeletedFalse(authUserLoginDto.getEmail()).orElse(null);
     if (userEntity == null) {
       this.loginAttemptUtil.recordLoginFailure(attemptKey);
       return ResponseDto.badRequest(List.of("Email or password is incorrect"));
@@ -126,6 +130,15 @@ public class ClientAuthServiceImpl implements ClientAuthService {
     }
 
     this.loginAttemptUtil.resetLogin(attemptKey);
+
+    // Only said to who knows the password
+    if (!Boolean.TRUE.equals(userEntity.getIsActive())) {
+      if (!this.userLockService.unlockExpired(userEntity.getId())) {
+        return ResponseDto.forbidden(List.of("USER_LOCKED", Objects.toString(userEntity.getLockedReason(), ""),
+            Objects.toString(userEntity.getLockedUntil(), "")));
+      }
+      userEntity = this.userRepository.findById(userEntity.getId()).orElseThrow();
+    }
 
     String accessToken = this.jwtUtil.generateTokenAC(userEntity.getEmail(), AuthTypeEnum.USER.name(),
         userEntity.getTokenVersion());

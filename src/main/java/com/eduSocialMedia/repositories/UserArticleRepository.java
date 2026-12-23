@@ -10,4 +10,6 @@ import com.eduSocialMedia.repositories.entities.UserArticleEntity;
 
 public interface UserArticleRepository extends JpaRepository<UserArticleEntity, Long>, JpaSpecificationExecutor<UserArticleEntity>, UserArticleRepositoryCustom {
   Optional<UserArticleEntity> findByIdAndIsDeletedFalse(Long id);
+
+  long countByUserIdAndIsDeletedFalse(Long userId);
 }

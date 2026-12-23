@@ -16,4 +16,6 @@ public interface GroupTaskSubmissionRepository extends JpaRepository<GroupTaskSu
   Optional<GroupTaskSubmissionEntity> findByIdAndIsDeletedFalse(Long id);
 
   boolean existsByGroupTaskIdAndUserIdAndIsDeletedFalse(Long groupTaskId, Long userId);
+
+  long countByUserIdAndIsDeletedFalse(Long userId);
 }

@@ -24,6 +24,9 @@ public class UserRepositoryCustomImpl implements UserRepositoryCustom {
       QueryUtil.addLikePredicate(root, criteriaBuilder, predicates, "fullName", query.getFullName());
       QueryUtil.addLikePredicate(root, criteriaBuilder, predicates, "email", query.getEmail());
       QueryUtil.addEqualPredicate(root, criteriaBuilder, predicates, "isActive", query.getIsActive());
+      QueryUtil.addDaysPredicate(root, criteriaBuilder, predicates, "createdAt", query.getCreatedFrom(),
+          query.getCreatedTo());
+      QueryUtil.addKeywordPredicate(root, criteriaBuilder, predicates, query.getKeyword(), "fullName", "email");
 
       return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
     };

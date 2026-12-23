@@ -3,8 +3,10 @@ package com.eduSocialMedia.utils;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import com.eduSocialMedia.dtos.realtime.TokensRevokedEvent;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.repositories.AccountRepository;
 import com.eduSocialMedia.repositories.UserRepository;
@@ -22,14 +24,17 @@ public class TokenVersionUtil {
 
   private final UserRepository userRepository;
   private final AccountRepository accountRepository;
+  private final ApplicationEventPublisher eventPublisher;
   private final Map<String, CachedVersion> cache = new ConcurrentHashMap<>();
 
   private record CachedVersion(Integer version, long expiresAt) {
   }
 
-  public TokenVersionUtil(UserRepository userRepository, AccountRepository accountRepository) {
+  public TokenVersionUtil(UserRepository userRepository, AccountRepository accountRepository,
+      ApplicationEventPublisher eventPublisher) {
     this.userRepository = userRepository;
     this.accountRepository = accountRepository;
+    this.eventPublisher = eventPublisher;
   }
 
   public boolean isCurrent(String subject, String role, String version) {
@@ -47,6 +52,25 @@ public class TokenVersionUtil {
     userEntity.setTokenVersion(userEntity.getTokenVersion() + 1);
     this.userRepository.save(userEntity);
     String key = cacheKey(userEntity.getEmail(), AuthTypeEnum.USER.name());
+    TransactionUtil.runAfterCommit(() -> {
+      this.cache.remove(key);
+      this.eventPublisher.publishEvent(new TokensRevokedEvent(userEntity.getId()));
+    });
+  }
+
+  /**
+   * Call it after unlocking or restoring a user: until then their tokens are cached as refused.
+   */
+  public void evict(UserEntity userEntity) {
+    evict(userEntity.getEmail(), AuthTypeEnum.USER);
+  }
+
+  public void evict(AccountEntity accountEntity) {
+    evict(accountEntity.getUserName(), AuthTypeEnum.ACCOUNT);
+  }
+
+  private void evict(String subject, AuthTypeEnum type) {
+    String key = cacheKey(subject, type.name());
     TransactionUtil.runAfterCommit(() -> this.cache.remove(key));
   }
 

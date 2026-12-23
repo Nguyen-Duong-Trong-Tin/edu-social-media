@@ -18,6 +18,7 @@ import com.eduSocialMedia.dtos.accounts.AccountCreateDto;
 import com.eduSocialMedia.dtos.accounts.AccountFindDto;
 import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountUpdateDto;
+import com.eduSocialMedia.dtos.auth.TemporaryPasswordResponseDto;
 import com.eduSocialMedia.enums.AuditActionEnum;
 import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.AccountRepository;
@@ -27,12 +28,16 @@ import com.eduSocialMedia.repositories.entities.RoleEntity;
 import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminAccountService;
 import com.eduSocialMedia.utils.AuditChanges;
+import com.eduSocialMedia.utils.PasswordUtil;
 import com.eduSocialMedia.utils.PermissionUtil;
+import com.eduSocialMedia.utils.QueryUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 
 @Service("adminAccountServiceImpl")
 public class AdminAccountServiceImpl implements AdminAccountService {
+  private static final Set<String> SORTABLE = Set.of("createdAt", "fullName", "userName");
+
   private final AccountConverter accountConverter;
   private final AccountRepository accountRepository;
   private final RoleRepository roleRepository;
@@ -41,10 +46,12 @@ public class AdminAccountServiceImpl implements AdminAccountService {
   private final PermissionUtil permissionUtil;
   private final SecurityUtil securityUtil;
   private final AuditLogService auditLogService;
+  private final PasswordUtil passwordUtil;
 
   AdminAccountServiceImpl(AccountConverter accountConverter, AccountRepository accountRepository,
       RoleRepository roleRepository, PasswordEncoder passwordEncoder, TokenVersionUtil tokenVersionUtil,
-      PermissionUtil permissionUtil, SecurityUtil securityUtil, AuditLogService auditLogService) {
+      PermissionUtil permissionUtil, SecurityUtil securityUtil, AuditLogService auditLogService,
+      PasswordUtil passwordUtil) {
     this.accountConverter = accountConverter;
     this.accountRepository = accountRepository;
     this.roleRepository = roleRepository;
@@ -53,6 +60,7 @@ public class AdminAccountServiceImpl implements AdminAccountService {
     this.permissionUtil = permissionUtil;
     this.securityUtil = securityUtil;
     this.auditLogService = auditLogService;
+    this.passwordUtil = passwordUtil;
   }
 
   @Override
@@ -70,7 +78,7 @@ public class AdminAccountServiceImpl implements AdminAccountService {
     }
 
     if (!hasAllPermissionsOf(roleEntity)) {
-      return ResponseDto.forbidden(List.of("You cannot assign a role with permissions you do not have"));
+      return ResponseDto.forbidden(List.of("HIGHER_PRIVILEGE"));
     }
 
     AccountEntity accountEntity = this.accountConverter.toAccountEntity(accountCreateDto);
@@ -94,7 +102,7 @@ public class AdminAccountServiceImpl implements AdminAccountService {
     }
 
     if (!hasAllPermissionsOf(accountEntity.getRole())) {
-      return ResponseDto.forbidden(List.of("You cannot edit an account with permissions you do not have"));
+      return ResponseDto.forbidden(List.of("HIGHER_PRIVILEGE"));
     }
 
     AuditChanges changes = AuditChanges.between(accountUpdateDto, accountEntity);
@@ -102,8 +110,8 @@ public class AdminAccountServiceImpl implements AdminAccountService {
     boolean roleChanged = accountUpdateDto.getRoleId() != null
         && !accountUpdateDto.getRoleId().equals(accountEntity.getRole().getId());
     if (roleChanged) {
-      if (accountEntity.getUserName().equals(this.securityUtil.getPrincipal().subject())) {
-        return ResponseDto.badRequest(List.of("You cannot change your own role"));
+      if (isMe(accountEntity)) {
+        return ResponseDto.forbidden(List.of("CANNOT_TARGET_SELF"));
       }
 
       RoleEntity roleEntity = this.roleRepository.findById(accountUpdateDto.getRoleId()).orElse(null);
@@ -112,7 +120,7 @@ public class AdminAccountServiceImpl implements AdminAccountService {
       }
 
       if (!hasAllPermissionsOf(roleEntity)) {
-        return ResponseDto.forbidden(List.of("You cannot assign a role with permissions you do not have"));
+        return ResponseDto.forbidden(List.of("HIGHER_PRIVILEGE"));
       }
       accountEntity.setRole(roleEntity);
     }
@@ -144,8 +152,9 @@ public class AdminAccountServiceImpl implements AdminAccountService {
       return ResponseDto.notFound("Account not found");
     }
 
-    if (!hasAllPermissionsOf(accountEntity.getRole())) {
-      return ResponseDto.forbidden(List.of("You cannot delete an account with permissions you do not have"));
+    List<String> errors = checkTarget(accountEntity);
+    if (errors != null) {
+      return ResponseDto.forbidden(errors);
     }
 
     accountEntity.setIsDeleted(true);
@@ -157,12 +166,79 @@ public class AdminAccountServiceImpl implements AdminAccountService {
   }
 
   @Override
+  @Transactional
+  public ResponseEntity<ResponseDto<AccountResponseDto>> lock(Long id) {
+    AccountEntity accountEntity = this.accountRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    if (accountEntity == null) {
+      return ResponseDto.notFound("Account not found");
+    }
+    List<String> errors = checkTarget(accountEntity);
+    if (errors != null) {
+      return ResponseDto.forbidden(errors);
+    }
+    if (!Boolean.TRUE.equals(accountEntity.getIsActive())) {
+      return ResponseDto.conflict(List.of("ALREADY_LOCKED"));
+    }
+
+    accountEntity.setIsActive(false);
+    this.tokenVersionUtil.revokeTokens(accountEntity);
+    this.permissionUtil.evictAccount(accountEntity.getUserName());
+    this.auditLogService.record(AuditActionEnum.LOCK, AuditTargetEnum.ACCOUNT, id, accountEntity.getFullName(), null);
+    return ResponseDto.success(this.accountConverter.toAccountResponseDto(accountEntity));
+  }
+
+  @Override
+  @Transactional
+  public ResponseEntity<ResponseDto<AccountResponseDto>> unlock(Long id) {
+    AccountEntity accountEntity = this.accountRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    if (accountEntity == null) {
+      return ResponseDto.notFound("Account not found");
+    }
+    List<String> errors = checkTarget(accountEntity);
+    if (errors != null) {
+      return ResponseDto.forbidden(errors);
+    }
+    if (Boolean.TRUE.equals(accountEntity.getIsActive())) {
+      return ResponseDto.conflict(List.of("NOT_LOCKED"));
+    }
+
+    accountEntity.setIsActive(true);
+    this.accountRepository.save(accountEntity);
+    this.tokenVersionUtil.evict(accountEntity);
+    this.permissionUtil.evictAccount(accountEntity.getUserName());
+    this.auditLogService.record(AuditActionEnum.UNLOCK, AuditTargetEnum.ACCOUNT, id, accountEntity.getFullName(),
+        null);
+    return ResponseDto.success(this.accountConverter.toAccountResponseDto(accountEntity));
+  }
+
+  @Override
+  @Transactional
+  public ResponseEntity<ResponseDto<TemporaryPasswordResponseDto>> resetPassword(Long id) {
+    AccountEntity accountEntity = this.accountRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    if (accountEntity == null) {
+      return ResponseDto.notFound("Account not found");
+    }
+    List<String> errors = checkTarget(accountEntity);
+    if (errors != null) {
+      return ResponseDto.forbidden(errors);
+    }
+
+    String temporaryPassword = this.passwordUtil.newTemporaryPassword();
+    accountEntity.setPassword(this.passwordUtil.encode(temporaryPassword));
+    this.tokenVersionUtil.revokeTokens(accountEntity);
+    this.auditLogService.record(AuditActionEnum.RESET_PASSWORD, AuditTargetEnum.ACCOUNT, id,
+        accountEntity.getFullName(), null);
+    return PasswordUtil.toResponse(temporaryPassword);
+  }
+
+  @Override
   @Transactional(readOnly = true)
   public ResponseEntity<ResponseDto<ResponseSpecification<AccountResponseDto>>> find(AccountFindDto query,
       Pageable pageable) {
     Specification<AccountEntity> accountSpec = this.accountRepository.hasCriteria(query);
 
-    Page<AccountEntity> accountPage = this.accountRepository.findAll(accountSpec, pageable);
+    Page<AccountEntity> accountPage = this.accountRepository.findAll(accountSpec,
+        QueryUtil.sortedBy(pageable, SORTABLE));
 
     List<AccountEntity> items = accountPage.getContent();
 
@@ -182,6 +258,18 @@ public class AdminAccountServiceImpl implements AdminAccountService {
 
     AccountResponseDto accountnResponseDto = this.accountConverter.toAccountResponseDto(accountEntity);
     return ResponseDto.success(accountnResponseDto);
+  }
+
+  // Nobody deletes, locks or resets their own account by mistake, nor one with more permissions
+  private List<String> checkTarget(AccountEntity accountEntity) {
+    if (isMe(accountEntity)) {
+      return List.of("CANNOT_TARGET_SELF");
+    }
+    return hasAllPermissionsOf(accountEntity.getRole()) ? null : List.of("HIGHER_PRIVILEGE");
+  }
+
+  private boolean isMe(AccountEntity accountEntity) {
+    return accountEntity.getUserName().equals(this.securityUtil.getPrincipal().subject());
   }
 
   // Prevents privilege escalation: the caller can only hand out, or manage holders of, permissions it has itself

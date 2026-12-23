@@ -1,6 +1,7 @@
 package com.eduSocialMedia.controllers.admin;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,10 +11,12 @@ import com.eduSocialMedia.annotations.Auth;
 import com.eduSocialMedia.annotations.PublicApi;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountMeResponseDto;
+import com.eduSocialMedia.dtos.accounts.AccountProfileUpdateDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginDto;
 import com.eduSocialMedia.dtos.auth.AuthLoginResponseDto;
 import com.eduSocialMedia.dtos.auth.AuthRefreshTokenDto;
 import com.eduSocialMedia.dtos.auth.AuthRefreshTokenResponseDto;
+import com.eduSocialMedia.dtos.auth.ChangePasswordDto;
 import com.eduSocialMedia.enums.AuthTypeEnum;
 import com.eduSocialMedia.services.admin.AdminAuthService;
 
@@ -58,5 +61,18 @@ public class AdminAuthController {
   @Auth({ AuthTypeEnum.ACCOUNT })
   public ResponseEntity<ResponseDto<Object>> logout() {
     return this.authService.logout();
+  }
+
+  @PatchMapping("/profile")
+  @Auth({ AuthTypeEnum.ACCOUNT })
+  public ResponseEntity<ResponseDto<AccountMeResponseDto>> updateProfile(
+      @Valid @RequestBody AccountProfileUpdateDto accountProfileUpdateDto) {
+    return this.authService.updateProfile(accountProfileUpdateDto);
+  }
+
+  @PostMapping("/change-password")
+  @Auth({ AuthTypeEnum.ACCOUNT })
+  public ResponseEntity<ResponseDto<Object>> changePassword(@Valid @RequestBody ChangePasswordDto changePasswordDto) {
+    return this.authService.changePassword(changePasswordDto);
   }
 }

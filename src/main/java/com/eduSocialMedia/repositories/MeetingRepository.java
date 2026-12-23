@@ -52,4 +52,6 @@ public interface MeetingRepository extends JpaRepository<MeetingEntity, Long>, J
   @Modifying
   @Query("update MeetingEntity m set m.reminderSentAt = :now where m.id = :id and m.reminderSentAt is null")
   int markReminderSent(@Param("id") Long id, @Param("now") LocalDateTime now);
+
+  long countByHostIdAndIsDeletedFalse(Long hostId);
 }

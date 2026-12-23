@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
+import com.eduSocialMedia.dtos.auth.ChangePasswordDto;
 import com.eduSocialMedia.dtos.friends.RelationshipResponseDto;
 import com.eduSocialMedia.dtos.users.UserBriefResponseDto;
 import com.eduSocialMedia.dtos.users.UserCreateDto;
@@ -29,6 +30,8 @@ import com.eduSocialMedia.services.CloudinaryService;
 import com.eduSocialMedia.services.RelationshipService;
 import com.eduSocialMedia.services.client.ClientUserService;
 import com.eduSocialMedia.utils.FriendshipUtil;
+import com.eduSocialMedia.utils.LoginAttemptUtil;
+import com.eduSocialMedia.utils.PasswordUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
 import com.eduSocialMedia.utils.QueryUtil;
@@ -47,10 +50,11 @@ public class ClientUserServiceImpl implements ClientUserService {
   private final TokenVersionUtil tokenVersionUtil;
   private final FriendshipUtil friendshipUtil;
   private final RelationshipService relationshipService;
+  private final PasswordUtil passwordUtil;
 
   ClientUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService, UserRepository userRepository,
       PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
-      FriendshipUtil friendshipUtil, RelationshipService relationshipService) {
+      FriendshipUtil friendshipUtil, RelationshipService relationshipService, PasswordUtil passwordUtil) {
     this.userConverter = userConverter;
     this.cloudinaryService = cloudinaryService;
     this.userRepository = userRepository;
@@ -59,6 +63,7 @@ public class ClientUserServiceImpl implements ClientUserService {
     this.tokenVersionUtil = tokenVersionUtil;
     this.friendshipUtil = friendshipUtil;
     this.relationshipService = relationshipService;
+    this.passwordUtil = passwordUtil;
   }
 
   @Override
@@ -202,6 +207,20 @@ public class ClientUserServiceImpl implements ClientUserService {
 
     UserResponseDto userResponseDto = this.userConverter.toUserResponseDto(userEntity);
     return ResponseDto.success(userResponseDto);
+  }
+
+  @Override
+  @Transactional
+  public ResponseEntity<ResponseDto<Object>> changePassword(ChangePasswordDto dto, UserEntity me) {
+    ResponseEntity<ResponseDto<Object>> error = this.passwordUtil.checkChange(LoginAttemptUtil.USER_SCOPE,
+        me.getEmail(), me.getPassword(), dto);
+    if (error != null) {
+      return error;
+    }
+
+    me.setPassword(this.passwordUtil.encode(dto.getNewPassword()));
+    this.tokenVersionUtil.revokeTokens(me);
+    return ResponseDto.success(null);
   }
 
   @Override
