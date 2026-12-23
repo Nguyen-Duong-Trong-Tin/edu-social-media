@@ -7,7 +7,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -20,7 +19,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @Getter
 @Setter
-public class GroupArticleEntity extends BaseEntity {
+public class GroupArticleEntity extends ModeratedEntity {
   @Column(nullable = false)
   private String name;
 
@@ -35,14 +34,6 @@ public class GroupArticleEntity extends BaseEntity {
 
   @Column(columnDefinition = "TEXT")
   private String videos;
-
-  @Column(name = "is_active")
-  @Builder.Default
-  private Boolean isActive = true;
-
-  @Column(name = "is_deleted")
-  @Builder.Default
-  private Boolean isDeleted = false;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(nullable = false)

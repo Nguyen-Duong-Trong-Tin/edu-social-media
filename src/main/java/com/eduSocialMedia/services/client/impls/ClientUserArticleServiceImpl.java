@@ -96,23 +96,11 @@ public class ClientUserArticleServiceImpl implements ClientUserArticleService {
         .and(this.userArticleRepository.isVisibleTo(me.getId()));
     Page<UserArticleEntity> pageResult = this.userArticleRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<UserArticleEntity> items = pageResult.getContent();
 
     List<UserArticleResponseDto> responseDtos = items.stream()
         .map(item -> this.userArticleConverter.toUserArticleResponseDto(item)).toList();
-
-    ResponseSpecification<UserArticleResponseDto> specResult = ResponseSpecification
-        .<UserArticleResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

@@ -139,23 +139,11 @@ public class ClientGroupTaskSubmissionServiceImpl implements ClientGroupTaskSubm
         .and(this.groupTaskSubmissionRepository.isVisibleTo(me.getId()));
     Page<GroupTaskSubmissionEntity> pageResult = this.groupTaskSubmissionRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<GroupTaskSubmissionEntity> items = pageResult.getContent();
 
     List<GroupTaskSubmissionResponseDto> responseDtos = items.stream()
         .map(item -> this.groupTaskSubmissionConverter.toGroupTaskSubmissionResponseDto(item)).toList();
-
-    ResponseSpecification<GroupTaskSubmissionResponseDto> specResult = ResponseSpecification
-        .<GroupTaskSubmissionResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

@@ -92,23 +92,11 @@ public class ClientGroupTopicServiceImpl implements ClientGroupTopicService {
     Specification<GroupTopicEntity> spec = this.groupTopicRepository.hasCriteria(query);
     Page<GroupTopicEntity> topicPage = this.groupTopicRepository.findAll(spec, pageable);
 
-    int page = topicPage.getNumber();
-    int size = topicPage.getSize();
-    int totalPages = topicPage.getTotalPages();
     List<GroupTopicEntity> items = topicPage.getContent();
 
     List<GroupTopicResponseDto> responseDtos = items.stream()
         .map(item -> this.groupTopicConverter.toGroupTopicResponseDto(item)).toList();
-
-    ResponseSpecification<GroupTopicResponseDto> specResult = ResponseSpecification
-        .<GroupTopicResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(topicPage, responseDtos));
   }
 
   @Override

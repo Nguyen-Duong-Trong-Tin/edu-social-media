@@ -16,23 +16,29 @@ import com.eduSocialMedia.dtos.chatRooms.ChatRoomCreateDto;
 import com.eduSocialMedia.dtos.chatRooms.ChatRoomFindDto;
 import com.eduSocialMedia.dtos.chatRooms.ChatRoomResponseDto;
 import com.eduSocialMedia.dtos.chatRooms.ChatRoomUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.ChatRoomRepository;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.entities.ChatRoomEntity;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminChatRoomService;
+import com.eduSocialMedia.utils.AuditChanges;
 
 @Service("adminChatRoomServiceImpl")
 public class AdminChatRoomServiceImpl implements AdminChatRoomService {
   private final ChatRoomConverter chatRoomConverter;
   private final ChatRoomRepository chatRoomRepository;
   private final GroupRepository groupRepository;
+  private final AuditLogService auditLogService;
 
   AdminChatRoomServiceImpl(ChatRoomConverter chatRoomConverter, ChatRoomRepository chatRoomRepository,
-      GroupRepository groupRepository) {
+      GroupRepository groupRepository, AuditLogService auditLogService) {
     this.chatRoomConverter = chatRoomConverter;
     this.chatRoomRepository = chatRoomRepository;
     this.groupRepository = groupRepository;
+    this.auditLogService = auditLogService;
   }
 
   private String generateSlug(String name) {
@@ -73,13 +79,15 @@ public class AdminChatRoomServiceImpl implements AdminChatRoomService {
       }
     }
 
-    ChatRoomEntity ChatRoomEntity = this.chatRoomConverter.toChatRoomEntity(createDto);
-    ChatRoomEntity.setGroup(groupEntity);
-    ChatRoomEntity.setSlug(generateUniqueSlug(createDto.getName()));
+    ChatRoomEntity chatRoomEntity = this.chatRoomConverter.toChatRoomEntity(createDto);
+    chatRoomEntity.setGroup(groupEntity);
+    chatRoomEntity.setSlug(generateUniqueSlug(createDto.getName()));
 
-    ChatRoomEntity = this.chatRoomRepository.save(ChatRoomEntity);
+    chatRoomEntity = this.chatRoomRepository.save(chatRoomEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.CHAT_ROOM, chatRoomEntity.getId(),
+        chatRoomEntity.getName(), null);
 
-    ChatRoomResponseDto responseDto = this.chatRoomConverter.toChatRoomResponseDto(ChatRoomEntity);
+    ChatRoomResponseDto responseDto = this.chatRoomConverter.toChatRoomResponseDto(chatRoomEntity);
     return ResponseDto.created(responseDto);
   }
 
@@ -90,6 +98,7 @@ public class AdminChatRoomServiceImpl implements AdminChatRoomService {
     if (chatRoomEntity == null) {
       return ResponseDto.notFound("Chat room not found");
     }
+    AuditChanges changes = AuditChanges.between(updateDto, chatRoomEntity);
 
     if (updateDto.getName() != null && !updateDto.getName().trim().isEmpty()
         && !updateDto.getName().equals(chatRoomEntity.getName())) {
@@ -107,6 +116,8 @@ public class AdminChatRoomServiceImpl implements AdminChatRoomService {
     this.chatRoomConverter.copyToChatRoomEntity(updateDto, chatRoomEntity);
 
     chatRoomEntity = this.chatRoomRepository.save(chatRoomEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.CHAT_ROOM, chatRoomEntity.getId(), chatRoomEntity.getName(),
+        changes);
 
     ChatRoomResponseDto responseDto = this.chatRoomConverter.toChatRoomResponseDto(chatRoomEntity);
     return ResponseDto.success(responseDto);
@@ -122,6 +133,8 @@ public class AdminChatRoomServiceImpl implements AdminChatRoomService {
 
     chatRoomEntity.setIsDeleted(true);
     this.chatRoomRepository.save(chatRoomEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.CHAT_ROOM, chatRoomEntity.getId(),
+        chatRoomEntity.getName(), null);
 
     return ResponseDto.success(null);
   }
@@ -133,23 +146,11 @@ public class AdminChatRoomServiceImpl implements AdminChatRoomService {
     Specification<ChatRoomEntity> spec = this.chatRoomRepository.hasCriteria(query);
     Page<ChatRoomEntity> pageResult = this.chatRoomRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<ChatRoomEntity> items = pageResult.getContent();
 
     List<ChatRoomResponseDto> responseDtos = items.stream()
         .map(item -> this.chatRoomConverter.toChatRoomResponseDto(item)).toList();
-
-    ResponseSpecification<ChatRoomResponseDto> specResult = ResponseSpecification
-        .<ChatRoomResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

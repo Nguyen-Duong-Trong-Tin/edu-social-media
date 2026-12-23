@@ -78,12 +78,8 @@ public class ClientMeetingSessionServiceImpl implements ClientMeetingSessionServ
     Page<MeetingSessionEntity> pageResult = this.meetingSessionRepository
         .findAllByMeetingGroupIdAndMeetingIsDeletedFalse(groupId,
             PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), NEWEST_FIRST));
-    return ResponseDto.success(ResponseSpecification.<MeetingSessionResponseDto>builder()
-        .page(pageResult.getNumber())
-        .size(pageResult.getSize())
-        .totalPages(pageResult.getTotalPages())
-        .items(this.reportService.toSessionDtos(pageResult.getContent()))
-        .build());
+    return ResponseDto.success(ResponseSpecification.of(pageResult,
+        this.reportService.toSessionDtos(pageResult.getContent())));
   }
 
   @Override

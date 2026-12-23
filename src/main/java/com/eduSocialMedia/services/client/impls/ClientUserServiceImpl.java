@@ -185,23 +185,11 @@ public class ClientUserServiceImpl implements ClientUserService {
     Specification<UserEntity> userSpec = this.userRepository.hasCriteria(query);
     Page<UserEntity> userPage = this.userRepository.findAll(userSpec, pageable);
 
-    int page = userPage.getNumber();
-    int size = userPage.getSize();
-    int totalPages = userPage.getTotalPages();
     List<UserEntity> items = userPage.getContent();
 
     List<UserResponseDto> userResponseDtos = items.stream()
         .map(item -> this.userConverter.toUserResponseDto(item)).toList();
-
-    ResponseSpecification<UserResponseDto> userResponseSpecification = ResponseSpecification
-        .<UserResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(userResponseDtos)
-        .build();
-
-    return ResponseDto.success(userResponseSpecification);
+    return ResponseDto.success(ResponseSpecification.of(userPage, userResponseDtos));
   }
 
   @Override

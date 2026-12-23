@@ -103,23 +103,11 @@ public class ClientGroupArticleServiceImpl implements ClientGroupArticleService 
     Specification<GroupArticleEntity> spec = this.groupArticleRepository.hasCriteria(query);
     Page<GroupArticleEntity> pageResult = this.groupArticleRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<GroupArticleEntity> items = pageResult.getContent();
 
     List<GroupArticleResponseDto> responseDtos = items.stream()
         .map(item -> this.groupArticleConverter.toGroupArticleResponseDto(item)).toList();
-
-    ResponseSpecification<GroupArticleResponseDto> specResult = ResponseSpecification
-        .<GroupArticleResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

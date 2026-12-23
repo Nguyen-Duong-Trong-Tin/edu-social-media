@@ -4,6 +4,9 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,13 +25,17 @@ import com.eduSocialMedia.dtos.roles.RoleRemovePermissionsDto;
 import com.eduSocialMedia.dtos.roles.RoleReplacePermissionsDto;
 import com.eduSocialMedia.dtos.roles.RoleResponseDto;
 import com.eduSocialMedia.dtos.roles.RoleUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.AccountRepository;
 import com.eduSocialMedia.repositories.PermissionRepository;
 import com.eduSocialMedia.repositories.RoleRepository;
 import com.eduSocialMedia.repositories.entities.AccountEntity;
 import com.eduSocialMedia.repositories.entities.PermissionEntity;
 import com.eduSocialMedia.repositories.entities.RoleEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminRoleService;
+import com.eduSocialMedia.utils.AuditChanges;
 import com.eduSocialMedia.utils.PermissionUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 
@@ -40,16 +47,18 @@ public class AdminRoleServiceImpl implements AdminRoleService {
   private final AccountRepository accountRepository;
   private final PermissionUtil permissionUtil;
   private final SecurityUtil securityUtil;
+  private final AuditLogService auditLogService;
 
   AdminRoleServiceImpl(RoleConverter roleConverter, RoleRepository roleRepository,
       PermissionRepository permissionRepository, AccountRepository accountRepository, PermissionUtil permissionUtil,
-      SecurityUtil securityUtil) {
+      SecurityUtil securityUtil, AuditLogService auditLogService) {
     this.roleConverter = roleConverter;
     this.roleRepository = roleRepository;
     this.permissionRepository = permissionRepository;
     this.accountRepository = accountRepository;
     this.permissionUtil = permissionUtil;
     this.securityUtil = securityUtil;
+    this.auditLogService = auditLogService;
   }
 
   @Override
@@ -58,6 +67,8 @@ public class AdminRoleServiceImpl implements AdminRoleService {
     RoleEntity roleEntity = this.roleConverter.toRoleEntity(roleCreateDto);
 
     roleEntity = this.roleRepository.save(roleEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.ROLE, roleEntity.getId(),
+        roleEntity.getName(), null);
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
 
@@ -85,10 +96,12 @@ public class AdminRoleServiceImpl implements AdminRoleService {
     }
 
     Set<PermissionEntity> permissionsToAdd = new HashSet<>(permissionEntities);
+    Set<String> oldCodes = codesOf(roleEntity);
     roleEntity.getPermissions().addAll(permissionsToAdd);
 
     roleEntity = this.roleRepository.save(roleEntity);
     this.permissionUtil.evictAll();
+    recordPermissionChange(roleEntity, oldCodes);
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
@@ -103,8 +116,10 @@ public class AdminRoleServiceImpl implements AdminRoleService {
       return ResponseDto.notFound("Role not found");
     }
 
+    AuditChanges changes = AuditChanges.between(roleUpdateDto, roleEntity);
     this.roleConverter.copyToRoleEntity(roleUpdateDto, roleEntity);
     roleEntity = this.roleRepository.save(roleEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.ROLE, roleEntity.getId(), roleEntity.getName(), changes);
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
@@ -131,10 +146,12 @@ public class AdminRoleServiceImpl implements AdminRoleService {
     }
 
     Set<PermissionEntity> newPermissions = new HashSet<>(permissionEntities);
+    Set<String> oldCodes = codesOf(roleEntity);
     roleEntity.setPermissions(newPermissions);
 
     roleEntity = this.roleRepository.save(roleEntity);
     this.permissionUtil.evictAll();
+    recordPermissionChange(roleEntity, oldCodes);
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
@@ -154,6 +171,7 @@ public class AdminRoleServiceImpl implements AdminRoleService {
     }
 
     this.roleRepository.delete(roleEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.ROLE, id, roleEntity.getName(), null);
     return ResponseDto.success(null);
   }
 
@@ -178,10 +196,12 @@ public class AdminRoleServiceImpl implements AdminRoleService {
     }
 
     Set<PermissionEntity> permissionsToRemove = new HashSet<>(permissionEntities);
+    Set<String> oldCodes = codesOf(roleEntity);
     roleEntity.getPermissions().removeAll(permissionsToRemove);
 
     roleEntity = this.roleRepository.save(roleEntity);
     this.permissionUtil.evictAll();
+    recordPermissionChange(roleEntity, oldCodes);
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
@@ -195,21 +215,12 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 
     Page<RoleEntity> rolePage = this.roleRepository.findAll(roleSpec, pageable);
 
-    int page = rolePage.getNumber();
-    int size = rolePage.getSize();
-    int totalPages = rolePage.getTotalPages();
     List<RoleEntity> items = rolePage.getContent();
 
     List<RoleResponseDto> roleResponseDtos = items.stream()
         .map(item -> this.roleConverter.toRoleResponseDto(item)).toList();
-    ResponseSpecification<RoleResponseDto> roleResponseSpecification = ResponseSpecification
-        .<RoleResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(roleResponseDtos)
-        .build();
-    return ResponseDto.success(roleResponseSpecification);
+
+    return ResponseDto.success(ResponseSpecification.of(rolePage, roleResponseDtos));
   }
 
   @Override
@@ -222,6 +233,23 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 
     RoleResponseDto roleResponseDto = this.roleConverter.toRoleResponseDto(roleEntity);
     return ResponseDto.success(roleResponseDto);
+  }
+
+  private static Set<String> codesOf(RoleEntity roleEntity) {
+    return roleEntity.getPermissions().stream().map(PermissionEntity::getCode)
+        .collect(Collectors.toCollection(TreeSet::new));
+  }
+
+  // "+PERM_A, -PERM_B"
+  private void recordPermissionChange(RoleEntity roleEntity, Set<String> oldCodes) {
+    Set<String> newCodes = codesOf(roleEntity);
+    List<String> changes = Stream.concat(
+        newCodes.stream().filter(code -> !oldCodes.contains(code)).map(code -> "+" + code),
+        oldCodes.stream().filter(code -> !newCodes.contains(code)).map(code -> "-" + code)).toList();
+    if (!changes.isEmpty()) {
+      this.auditLogService.record(AuditActionEnum.CHANGE_PERMISSIONS, AuditTargetEnum.ROLE, roleEntity.getId(),
+          roleEntity.getName(), String.join(", ", changes));
+    }
   }
 
   /**

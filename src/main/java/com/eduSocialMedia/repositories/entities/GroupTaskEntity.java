@@ -11,7 +11,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -24,7 +23,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @Getter
 @Setter
-public class GroupTaskEntity extends BaseEntity {
+public class GroupTaskEntity extends ModeratedEntity {
   @Column(nullable = false)
   private String name;
 
@@ -42,14 +41,6 @@ public class GroupTaskEntity extends BaseEntity {
 
   @Column(name = "dead_line")
   private LocalDateTime deadline;
-
-  @Column(name = "is_active")
-  @Builder.Default
-  private Boolean isActive = true;
-
-  @Column(name = "is_deleted")
-  @Builder.Default
-  private Boolean isDeleted = false;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(nullable = false)

@@ -90,24 +90,12 @@ public class AdminSettingSidebarLinkServiceImpl implements AdminSettingSidebarLi
     Specification<SettingSidebarLinkEntity> spec = this.settingSidebarLinkRepository.hasCriteria(query);
     Page<SettingSidebarLinkEntity> pageResult = this.settingSidebarLinkRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<SettingSidebarLinkEntity> items = pageResult.getContent();
 
     List<SettingSidebarLinkResponseDto> dtos = items.stream()
         .map(item -> this.settingSidebarLinkConverter.toSettingSidebarLinkResponseDto(item))
         .toList();
-
-    ResponseSpecification<SettingSidebarLinkResponseDto> responseSpec = ResponseSpecification
-        .<SettingSidebarLinkResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(dtos)
-        .build();
-
-    return ResponseDto.success(responseSpec);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, dtos));
   }
 
   @Override

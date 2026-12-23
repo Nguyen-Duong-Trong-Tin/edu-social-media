@@ -23,6 +23,7 @@ import com.eduSocialMedia.repositories.MeetingRecordingRepository.RecordingTotal
 import com.eduSocialMedia.repositories.MeetingRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository;
 import com.eduSocialMedia.repositories.MeetingSessionRepository.DailySessions;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.MeetingAttendanceReportService;
 import com.eduSocialMedia.services.MeetingDeletionService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
@@ -36,7 +37,7 @@ class AdminMeetingServiceImplTest {
       mock(MeetingRepository.class), sessionRepository, mock(MeetingParticipantRepository.class),
       mock(MeetingAttendanceRepository.class), mock(MeetingMessageRepository.class), recordingRepository,
       mock(MeetingAttendanceReportService.class), mock(MeetingSessionLifecycleService.class),
-      mock(MeetingDeletionService.class), timeUtil);
+      mock(MeetingDeletionService.class), timeUtil, mock(AuditLogService.class));
 
   @BeforeEach
   void setUp() {

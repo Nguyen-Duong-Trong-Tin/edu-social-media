@@ -113,23 +113,11 @@ public class ClientChatMessageServiceImpl implements ClientChatMessageService {
     Specification<ChatMessageEntity> spec = this.chatMessageRepository.hasCriteria(query);
     Page<ChatMessageEntity> pageResult = this.chatMessageRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<ChatMessageEntity> items = pageResult.getContent();
 
     List<ChatMessageResponseDto> responseDtos = items.stream()
         .map(item -> this.chatMessageConverter.toChatMessageResponseDto(item)).toList();
-
-    ResponseSpecification<ChatMessageResponseDto> specResult = ResponseSpecification
-        .<ChatMessageResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

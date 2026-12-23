@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.eduSocialMedia.converters.UserConverter;
 import com.eduSocialMedia.dtos.ResponseDto;
 import com.eduSocialMedia.dtos.ResponseSpecification;
@@ -20,10 +21,16 @@ import com.eduSocialMedia.dtos.users.UserFindDto;
 import com.eduSocialMedia.dtos.users.UserResponseDto;
 import com.eduSocialMedia.dtos.users.UserUpdateDto;
 import com.eduSocialMedia.dtos.users.UserUploadDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
+import com.eduSocialMedia.enums.UserUploadTypeEnum;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.CloudinaryService;
 import com.eduSocialMedia.services.admin.AdminUserService;
+import com.eduSocialMedia.utils.AdminDeletionUtil;
+import com.eduSocialMedia.utils.AuditChanges;
 import com.eduSocialMedia.utils.FriendshipUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
@@ -37,10 +44,14 @@ public class AdminUserServiceImpl implements AdminUserService {
   private final SecurityUtil securityUtil;
   private final TokenVersionUtil tokenVersionUtil;
   private final FriendshipUtil friendshipUtil;
+  private final AuditLogService auditLogService;
+  private final AdminDeletionUtil adminDeletionUtil;
+  private final TransactionTemplate transactionTemplate;
 
   AdminUserServiceImpl(UserConverter userConverter, CloudinaryService cloudinaryService, UserRepository userRepository,
       PasswordEncoder passwordEncoder, SecurityUtil securityUtil, TokenVersionUtil tokenVersionUtil,
-      FriendshipUtil friendshipUtil) {
+      FriendshipUtil friendshipUtil, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil,
+      TransactionTemplate transactionTemplate) {
     this.userConverter = userConverter;
     this.cloudinaryService = cloudinaryService;
     this.userRepository = userRepository;
@@ -48,6 +59,9 @@ public class AdminUserServiceImpl implements AdminUserService {
     this.securityUtil = securityUtil;
     this.tokenVersionUtil = tokenVersionUtil;
     this.friendshipUtil = friendshipUtil;
+    this.auditLogService = auditLogService;
+    this.adminDeletionUtil = adminDeletionUtil;
+    this.transactionTemplate = transactionTemplate;
   }
 
   @Override
@@ -65,6 +79,8 @@ public class AdminUserServiceImpl implements AdminUserService {
     userEntity.setIsDeleted(false);
 
     userEntity = this.userRepository.save(userEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.USER, userEntity.getId(),
+        userEntity.getFullName(), null);
 
     UserResponseDto userResponseDto = this.userConverter.toUserResponseDto(userEntity);
     return ResponseDto.created(userResponseDto);
@@ -106,7 +122,12 @@ public class AdminUserServiceImpl implements AdminUserService {
         break;
     }
 
-    userEntity = this.userRepository.save(userEntity);
+    UserEntity changedUser = userEntity;
+    userEntity = this.transactionTemplate.execute(status -> {
+      this.auditLogService.record(AuditActionEnum.UPDATE, AuditTargetEnum.USER, changedUser.getId(),
+          changedUser.getFullName(), userUploadDto.getType() == UserUploadTypeEnum.AVATAR ? "avatar" : "coverPhoto");
+      return this.userRepository.save(changedUser);
+    });
 
     // Only remove the old image once the new one is uploaded and saved
     if (oldUrl != null && !oldUrl.trim().isEmpty()) {
@@ -133,6 +154,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     if (userEntity == null) {
       return ResponseDto.notFound("User not found");
     }
+    AuditChanges changes = AuditChanges.between(userUpdateDto, userEntity);
 
     if (userUpdateDto.getFullName() != null && !userUpdateDto.getFullName().trim().isEmpty()
         && !userUpdateDto.getFullName().equals(userEntity.getFullName())) {
@@ -142,6 +164,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     this.userConverter.copyToUserEntity(userUpdateDto, userEntity);
 
     userEntity = this.userRepository.save(userEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.USER, userEntity.getId(), userEntity.getFullName(), changes);
 
     UserResponseDto userResponseDto = this.userConverter.toUserResponseDto(userEntity);
     return ResponseDto.success(userResponseDto);
@@ -155,8 +178,10 @@ public class AdminUserServiceImpl implements AdminUserService {
       return ResponseDto.notFound("User not found");
     }
 
-    userEntity.setIsDeleted(true);
+    this.adminDeletionUtil.markDeleted(userEntity);
     this.tokenVersionUtil.revokeTokens(userEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.USER, userEntity.getId(),
+        userEntity.getFullName(), null);
 
     return ResponseDto.success(null);
   }
@@ -168,24 +193,12 @@ public class AdminUserServiceImpl implements AdminUserService {
     Specification<UserEntity> userSpec = this.userRepository.hasCriteria(query);
     Page<UserEntity> userPage = this.userRepository.findAll(userSpec, pageable);
 
-    int page = userPage.getNumber();
-    int size = userPage.getSize();
-    int totalPages = userPage.getTotalPages();
     List<UserEntity> items = userPage.getContent();
 
     Map<Long, Long> friendCounts = this.friendshipUtil.friendCounts(items.stream().map(UserEntity::getId).toList());
     List<AdminUserResponseDto> userResponseDtos = items.stream()
         .map(item -> this.userConverter.toAdminUserResponseDto(item, friendCounts.get(item.getId()))).toList();
-
-    ResponseSpecification<AdminUserResponseDto> userResponseSpecification = ResponseSpecification
-        .<AdminUserResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(userResponseDtos)
-        .build();
-
-    return ResponseDto.success(userResponseSpecification);
+    return ResponseDto.success(ResponseSpecification.of(userPage, userResponseDtos));
   }
 
   @Override

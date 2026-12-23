@@ -16,23 +16,32 @@ import com.eduSocialMedia.dtos.groups.GroupCreateDto;
 import com.eduSocialMedia.dtos.groups.GroupFindDto;
 import com.eduSocialMedia.dtos.groups.GroupResponseDto;
 import com.eduSocialMedia.dtos.groups.GroupUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.GroupTopicRepository;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
 import com.eduSocialMedia.repositories.entities.GroupTopicEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminGroupService;
+import com.eduSocialMedia.utils.AdminDeletionUtil;
+import com.eduSocialMedia.utils.AuditChanges;
 
 @Service
 public class AdminGroupServiceImpl implements AdminGroupService {
   private final GroupConverter groupConverter;
   private final GroupRepository groupRepository;
   private final GroupTopicRepository groupTopicRepository;
+  private final AuditLogService auditLogService;
+  private final AdminDeletionUtil adminDeletionUtil;
 
   AdminGroupServiceImpl(GroupConverter groupConverter, GroupRepository groupRepository,
-      GroupTopicRepository groupTopicRepository) {
+      GroupTopicRepository groupTopicRepository, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil) {
     this.groupConverter = groupConverter;
     this.groupRepository = groupRepository;
     this.groupTopicRepository = groupTopicRepository;
+    this.auditLogService = auditLogService;
+    this.adminDeletionUtil = adminDeletionUtil;
   }
 
   private String generateSlug(String name) {
@@ -81,6 +90,8 @@ public class AdminGroupServiceImpl implements AdminGroupService {
     groupEntity.setSlug(generateUniqueSlug(groupCreateDto.getName()));
 
     groupEntity = this.groupRepository.save(groupEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.GROUP, groupEntity.getId(),
+        groupEntity.getName(), null);
 
     GroupResponseDto groupResponseDto = this.groupConverter.toGroupResponseDto(groupEntity);
     return ResponseDto.created(groupResponseDto);
@@ -93,6 +104,7 @@ public class AdminGroupServiceImpl implements AdminGroupService {
     if (groupEntity == null) {
       return ResponseDto.notFound("Group not found");
     }
+    AuditChanges changes = AuditChanges.between(groupUpdateDto, groupEntity);
 
     if (groupUpdateDto.getName() != null && !groupUpdateDto.getName().trim().isEmpty()
         && !groupUpdateDto.getName().equals(groupEntity.getName())) {
@@ -115,6 +127,7 @@ public class AdminGroupServiceImpl implements AdminGroupService {
     this.groupConverter.copyToGroupEntity(groupUpdateDto, groupEntity);
 
     groupEntity = this.groupRepository.save(groupEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.GROUP, groupEntity.getId(), groupEntity.getName(), changes);
 
     GroupResponseDto groupResponseDto = this.groupConverter.toGroupResponseDto(groupEntity);
     return ResponseDto.success(groupResponseDto);
@@ -128,8 +141,10 @@ public class AdminGroupServiceImpl implements AdminGroupService {
       return ResponseDto.notFound("Group not found");
     }
 
-    groupEntity.setIsDeleted(true);
+    this.adminDeletionUtil.markDeleted(groupEntity);
     this.groupRepository.save(groupEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.GROUP, groupEntity.getId(),
+        groupEntity.getName(), null);
 
     return ResponseDto.success(null);
   }
@@ -141,23 +156,11 @@ public class AdminGroupServiceImpl implements AdminGroupService {
     Specification<GroupEntity> spec = this.groupRepository.hasCriteria(query);
     Page<GroupEntity> groupPage = this.groupRepository.findAll(spec, pageable);
 
-    int page = groupPage.getNumber();
-    int size = groupPage.getSize();
-    int totalPages = groupPage.getTotalPages();
     List<GroupEntity> items = groupPage.getContent();
 
     List<GroupResponseDto> responseDtos = items.stream()
         .map(item -> this.groupConverter.toGroupResponseDto(item)).toList();
-
-    ResponseSpecification<GroupResponseDto> specResult = ResponseSpecification
-        .<GroupResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(groupPage, responseDtos));
   }
 
   @Override

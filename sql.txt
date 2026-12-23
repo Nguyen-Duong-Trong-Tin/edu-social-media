@@ -49,7 +49,10 @@ INSERT INTO permissions (name, code, category, created_at, updated_at) VALUES
 ('Edit Meetings', 'PERM_EDIT_MEETINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('Delete Meetings', 'PERM_DELETE_MEETINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('View Recordings', 'PERM_VIEW_RECORDINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('Delete Recordings', 'PERM_DELETE_RECORDINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+('Delete Recordings', 'PERM_DELETE_RECORDINGS', 'Meeting Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Lock Users', 'PERM_LOCK_USERS', 'User Management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('View Audit Logs', 'PERM_VIEW_AUDIT_LOGS', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('Restore Data', 'PERM_RESTORE_DATA', 'System Settings', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (code) DO NOTHING;
 
 -- Roles

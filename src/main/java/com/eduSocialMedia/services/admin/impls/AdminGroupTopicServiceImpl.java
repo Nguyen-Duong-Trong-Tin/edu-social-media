@@ -16,18 +16,25 @@ import com.eduSocialMedia.dtos.groupTopics.GroupTopicCreateDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicFindDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicResponseDto;
 import com.eduSocialMedia.dtos.groupTopics.GroupTopicUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.GroupTopicRepository;
 import com.eduSocialMedia.repositories.entities.GroupTopicEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminGroupTopicService;
+import com.eduSocialMedia.utils.AuditChanges;
 
 @Service("adminGroupTopicServiceImpl")
 public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
   private final GroupTopicConverter groupTopicConverter;
   private final GroupTopicRepository groupTopicRepository;
+  private final AuditLogService auditLogService;
 
-  AdminGroupTopicServiceImpl(GroupTopicConverter groupTopicConverter, GroupTopicRepository groupTopicRepository) {
+  AdminGroupTopicServiceImpl(GroupTopicConverter groupTopicConverter, GroupTopicRepository groupTopicRepository,
+      AuditLogService auditLogService) {
     this.groupTopicConverter = groupTopicConverter;
     this.groupTopicRepository = groupTopicRepository;
+    this.auditLogService = auditLogService;
   }
 
   private String generateSlug(String name) {
@@ -69,6 +76,8 @@ public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
     groupTopicEntity.setSlug(generateUniqueSlug(groupTopicCreateDto.getName()));
 
     groupTopicEntity = this.groupTopicRepository.save(groupTopicEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.GROUP_TOPIC, groupTopicEntity.getId(),
+        groupTopicEntity.getName(), null);
 
     GroupTopicResponseDto groupTopicResponseDto = this.groupTopicConverter.toGroupTopicResponseDto(groupTopicEntity);
     return ResponseDto.created(groupTopicResponseDto);
@@ -81,6 +90,7 @@ public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
     if (groupTopicEntity == null) {
       return ResponseDto.notFound("Group topic not found");
     }
+    AuditChanges changes = AuditChanges.between(groupTopicUpdateDto, groupTopicEntity);
 
     if (groupTopicUpdateDto.getName() != null && !groupTopicUpdateDto.getName().trim().isEmpty()
         && !groupTopicUpdateDto.getName().equals(groupTopicEntity.getName())) {
@@ -94,6 +104,8 @@ public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
     this.groupTopicConverter.copyToGroupTopicEntity(groupTopicUpdateDto, groupTopicEntity);
 
     groupTopicEntity = this.groupTopicRepository.save(groupTopicEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.GROUP_TOPIC, groupTopicEntity.getId(), groupTopicEntity.getName(),
+        changes);
 
     GroupTopicResponseDto groupTopicResponseDto = this.groupTopicConverter.toGroupTopicResponseDto(groupTopicEntity);
     return ResponseDto.success(groupTopicResponseDto);
@@ -108,6 +120,8 @@ public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
     }
 
     this.groupTopicRepository.delete(groupTopicEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.GROUP_TOPIC, groupTopicEntity.getId(),
+        groupTopicEntity.getName(), null);
 
     return ResponseDto.success(null);
   }
@@ -119,23 +133,11 @@ public class AdminGroupTopicServiceImpl implements AdminGroupTopicService {
     Specification<GroupTopicEntity> spec = this.groupTopicRepository.hasCriteria(query);
     Page<GroupTopicEntity> topicPage = this.groupTopicRepository.findAll(spec, pageable);
 
-    int page = topicPage.getNumber();
-    int size = topicPage.getSize();
-    int totalPages = topicPage.getTotalPages();
     List<GroupTopicEntity> items = topicPage.getContent();
 
     List<GroupTopicResponseDto> responseDtos = items.stream()
         .map(item -> this.groupTopicConverter.toGroupTopicResponseDto(item)).toList();
-
-    ResponseSpecification<GroupTopicResponseDto> specResult = ResponseSpecification
-        .<GroupTopicResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(topicPage, responseDtos));
   }
 
   @Override

@@ -71,6 +71,15 @@ class EndpointSecurityTest {
     }
   }
 
+  @Test
+  void theAuditLogNeedsItsOwnPermission() throws ClassNotFoundException {
+    assertThat(endpoints("AdminAuditLog")).singleElement().satisfies(endpoint -> {
+      Auth auth = endpoint.getAnnotation(Auth.class);
+      assertThat(auth.value()).containsExactly(AuthTypeEnum.ACCOUNT);
+      assertThat(auth.permissions()).containsExactly(PermissionCode.VIEW_AUDIT_LOGS);
+    });
+  }
+
   private static List<Method> endpoints(String... controllerNames) throws ClassNotFoundException {
     ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
     scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));

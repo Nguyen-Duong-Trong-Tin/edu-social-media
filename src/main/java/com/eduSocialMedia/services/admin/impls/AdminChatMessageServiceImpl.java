@@ -16,12 +16,15 @@ import com.eduSocialMedia.dtos.chatMessages.ChatMessageCreateDto;
 import com.eduSocialMedia.dtos.chatMessages.ChatMessageFindDto;
 import com.eduSocialMedia.dtos.chatMessages.ChatMessageResponseDto;
 import com.eduSocialMedia.dtos.chatMessages.ChatMessageUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.ChatMessageRepository;
 import com.eduSocialMedia.repositories.ChatRoomRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.ChatMessageEntity;
 import com.eduSocialMedia.repositories.entities.ChatRoomEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminChatMessageService;
 
 @Service("adminChatMessageServiceImpl")
@@ -30,13 +33,15 @@ public class AdminChatMessageServiceImpl implements AdminChatMessageService {
   private final ChatMessageRepository chatMessageRepository;
   private final UserRepository userRepository;
   private final ChatRoomRepository chatRoomRepository;
+  private final AuditLogService auditLogService;
 
   AdminChatMessageServiceImpl(ChatMessageConverter chatMessageConverter, ChatMessageRepository chatMessageRepository,
-      UserRepository userRepository, ChatRoomRepository chatRoomRepository) {
+      UserRepository userRepository, ChatRoomRepository chatRoomRepository, AuditLogService auditLogService) {
     this.chatMessageConverter = chatMessageConverter;
     this.chatMessageRepository = chatMessageRepository;
     this.userRepository = userRepository;
     this.chatRoomRepository = chatRoomRepository;
+    this.auditLogService = auditLogService;
   }
 
   @Override
@@ -105,6 +110,8 @@ public class AdminChatMessageServiceImpl implements AdminChatMessageService {
 
     entity.setIsDeleted(true);
     this.chatMessageRepository.save(entity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.CHAT_MESSAGE, entity.getId(),
+        entity.getContent(), null);
 
     return ResponseDto.success(null);
   }
@@ -116,23 +123,11 @@ public class AdminChatMessageServiceImpl implements AdminChatMessageService {
     Specification<ChatMessageEntity> spec = this.chatMessageRepository.hasCriteria(query);
     Page<ChatMessageEntity> pageResult = this.chatMessageRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<ChatMessageEntity> items = pageResult.getContent();
 
     List<ChatMessageResponseDto> responseDtos = items.stream()
         .map(item -> this.chatMessageConverter.toChatMessageResponseDto(item)).toList();
-
-    ResponseSpecification<ChatMessageResponseDto> specResult = ResponseSpecification
-        .<ChatMessageResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

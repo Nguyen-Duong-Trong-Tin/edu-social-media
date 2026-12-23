@@ -16,23 +16,32 @@ import com.eduSocialMedia.dtos.groupTasks.GroupTaskCreateDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskFindDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskResponseDto;
 import com.eduSocialMedia.dtos.groupTasks.GroupTaskUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.GroupTaskRepository;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
 import com.eduSocialMedia.repositories.entities.GroupTaskEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminGroupTaskService;
+import com.eduSocialMedia.utils.AdminDeletionUtil;
+import com.eduSocialMedia.utils.AuditChanges;
 
 @Service
 public class AdminGroupTaskServiceImpl implements AdminGroupTaskService {
   private final GroupTaskConverter groupTaskConverter;
   private final GroupTaskRepository groupTaskRepository;
   private final GroupRepository groupRepository;
+  private final AuditLogService auditLogService;
+  private final AdminDeletionUtil adminDeletionUtil;
 
   AdminGroupTaskServiceImpl(GroupTaskConverter groupTaskConverter, GroupTaskRepository groupTaskRepository,
-      GroupRepository groupRepository) {
+      GroupRepository groupRepository, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil) {
     this.groupTaskConverter = groupTaskConverter;
     this.groupTaskRepository = groupTaskRepository;
     this.groupRepository = groupRepository;
+    this.auditLogService = auditLogService;
+    this.adminDeletionUtil = adminDeletionUtil;
   }
 
   private String generateSlug(String name) {
@@ -75,6 +84,8 @@ public class AdminGroupTaskServiceImpl implements AdminGroupTaskService {
     groupTaskEntity.setSlug(generateUniqueSlug(createDto.getName()));
 
     groupTaskEntity = this.groupTaskRepository.save(groupTaskEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.GROUP_TASK, groupTaskEntity.getId(),
+        groupTaskEntity.getName(), null);
 
     GroupTaskResponseDto responseDto = this.groupTaskConverter.toGroupTaskResponseDto(groupTaskEntity);
     return ResponseDto.created(responseDto);
@@ -87,6 +98,7 @@ public class AdminGroupTaskServiceImpl implements AdminGroupTaskService {
     if (groupTaskEntity == null) {
       return ResponseDto.notFound("Group task not found");
     }
+    AuditChanges changes = AuditChanges.between(updateDto, groupTaskEntity);
 
     if (updateDto.getName() != null && !updateDto.getName().trim().isEmpty()
         && !updateDto.getName().equals(groupTaskEntity.getName())) {
@@ -104,6 +116,8 @@ public class AdminGroupTaskServiceImpl implements AdminGroupTaskService {
     this.groupTaskConverter.copyToGroupTaskEntity(updateDto, groupTaskEntity);
 
     groupTaskEntity = this.groupTaskRepository.save(groupTaskEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.GROUP_TASK, groupTaskEntity.getId(), groupTaskEntity.getName(),
+        changes);
     GroupTaskResponseDto responseDto = this.groupTaskConverter.toGroupTaskResponseDto(groupTaskEntity);
     return ResponseDto.success(responseDto);
   }
@@ -116,8 +130,10 @@ public class AdminGroupTaskServiceImpl implements AdminGroupTaskService {
       return ResponseDto.notFound("Group task not found");
     }
 
-    groupTaskEntity.setIsDeleted(true);
+    this.adminDeletionUtil.markDeleted(groupTaskEntity);
     this.groupTaskRepository.save(groupTaskEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.GROUP_TASK, groupTaskEntity.getId(),
+        groupTaskEntity.getName(), null);
 
     return ResponseDto.success("Group task deleted successfully");
   }
@@ -129,23 +145,11 @@ public class AdminGroupTaskServiceImpl implements AdminGroupTaskService {
     Specification<GroupTaskEntity> spec = this.groupTaskRepository.hasCriteria(query);
     Page<GroupTaskEntity> pageResult = this.groupTaskRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<GroupTaskEntity> items = pageResult.getContent();
 
     List<GroupTaskResponseDto> responseDtos = items.stream()
         .map(item -> this.groupTaskConverter.toGroupTaskResponseDto(item)).toList();
-
-    ResponseSpecification<GroupTaskResponseDto> specResult = ResponseSpecification
-        .<GroupTaskResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

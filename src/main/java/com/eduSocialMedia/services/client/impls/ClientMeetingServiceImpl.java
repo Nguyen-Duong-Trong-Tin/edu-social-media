@@ -181,12 +181,7 @@ public class ClientMeetingServiceImpl implements ClientMeetingService {
         .map(meeting -> this.meetingConverter.toMeetingResponseDto(meeting, activeSessions.get(meeting.getId())))
         .toList();
 
-    return ResponseDto.success(ResponseSpecification.<MeetingResponseDto>builder()
-        .page(pageResult.getNumber())
-        .size(pageResult.getSize())
-        .totalPages(pageResult.getTotalPages())
-        .items(responseDtos)
-        .build());
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   // Not transactional: it calls LiveKit, which must not hold a database connection

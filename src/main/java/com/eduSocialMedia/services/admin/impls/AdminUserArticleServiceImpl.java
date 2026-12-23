@@ -16,23 +16,32 @@ import com.eduSocialMedia.dtos.userArticles.UserArticleCreateDto;
 import com.eduSocialMedia.dtos.userArticles.UserArticleFindDto;
 import com.eduSocialMedia.dtos.userArticles.UserArticleResponseDto;
 import com.eduSocialMedia.dtos.userArticles.UserArticleUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.UserArticleRepository;
 import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.UserArticleEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminUserArticleService;
+import com.eduSocialMedia.utils.AdminDeletionUtil;
+import com.eduSocialMedia.utils.AuditChanges;
 
 @Service("adminUserArticleServiceImpl")
 public class AdminUserArticleServiceImpl implements AdminUserArticleService {
   private final UserArticleConverter userArticleConverter;
   private final UserArticleRepository userArticleRepository;
   private final UserRepository userRepository;
+  private final AuditLogService auditLogService;
+  private final AdminDeletionUtil adminDeletionUtil;
 
   AdminUserArticleServiceImpl(UserArticleConverter userArticleConverter, UserArticleRepository userArticleRepository,
-      UserRepository userRepository) {
+      UserRepository userRepository, AuditLogService auditLogService, AdminDeletionUtil adminDeletionUtil) {
     this.userArticleConverter = userArticleConverter;
     this.userArticleRepository = userArticleRepository;
     this.userRepository = userRepository;
+    this.auditLogService = auditLogService;
+    this.adminDeletionUtil = adminDeletionUtil;
   }
 
   @Override
@@ -47,6 +56,8 @@ public class AdminUserArticleServiceImpl implements AdminUserArticleService {
     entity.setUser(user);
 
     entity = this.userArticleRepository.save(entity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.USER_ARTICLE, entity.getId(),
+        entity.getContent(), null);
 
     UserArticleResponseDto responseDto = this.userArticleConverter.toUserArticleResponseDto(entity);
     return ResponseDto.created(responseDto);
@@ -59,6 +70,7 @@ public class AdminUserArticleServiceImpl implements AdminUserArticleService {
     if (entity == null) {
       return ResponseDto.notFound("User article not found");
     }
+    AuditChanges changes = AuditChanges.between(updateDto, entity);
 
 
 
@@ -73,6 +85,7 @@ public class AdminUserArticleServiceImpl implements AdminUserArticleService {
     this.userArticleConverter.copyToUserArticleEntity(updateDto, entity);
 
     entity = this.userArticleRepository.save(entity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.USER_ARTICLE, entity.getId(), entity.getContent(), changes);
 
     UserArticleResponseDto responseDto = this.userArticleConverter.toUserArticleResponseDto(entity);
     return ResponseDto.success(responseDto);
@@ -86,8 +99,10 @@ public class AdminUserArticleServiceImpl implements AdminUserArticleService {
       return ResponseDto.notFound("User article not found");
     }
 
-    entity.setIsDeleted(true);
+    this.adminDeletionUtil.markDeleted(entity);
     this.userArticleRepository.save(entity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.USER_ARTICLE, entity.getId(),
+        entity.getContent(), null);
 
     return ResponseDto.success(null);
   }
@@ -99,23 +114,11 @@ public class AdminUserArticleServiceImpl implements AdminUserArticleService {
     Specification<UserArticleEntity> spec = this.userArticleRepository.hasCriteria(query);
     Page<UserArticleEntity> pageResult = this.userArticleRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<UserArticleEntity> items = pageResult.getContent();
 
     List<UserArticleResponseDto> responseDtos = items.stream()
         .map(item -> this.userArticleConverter.toUserArticleResponseDto(item)).toList();
-
-    ResponseSpecification<UserArticleResponseDto> specResult = ResponseSpecification
-        .<UserArticleResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

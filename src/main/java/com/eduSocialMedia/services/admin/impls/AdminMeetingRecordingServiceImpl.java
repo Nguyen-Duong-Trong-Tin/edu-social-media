@@ -15,9 +15,12 @@ import com.eduSocialMedia.dtos.ResponseSpecification;
 import com.eduSocialMedia.dtos.meetings.AdminMeetingRecordingFindDto;
 import com.eduSocialMedia.dtos.meetings.MeetingRecordingResponseDto;
 import com.eduSocialMedia.dtos.meetings.PlaybackUrlResponseDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.enums.MeetingRecordingStatusEnum;
 import com.eduSocialMedia.repositories.MeetingRecordingRepository;
 import com.eduSocialMedia.repositories.entities.MeetingRecordingEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.MeetingRecordingService;
 import com.eduSocialMedia.services.admin.AdminMeetingRecordingService;
 
@@ -26,12 +29,15 @@ public class AdminMeetingRecordingServiceImpl implements AdminMeetingRecordingSe
   private final MeetingRecordingRepository meetingRecordingRepository;
   private final MeetingRecordingConverter meetingRecordingConverter;
   private final MeetingRecordingService meetingRecordingService;
+  private final AuditLogService auditLogService;
 
   AdminMeetingRecordingServiceImpl(MeetingRecordingRepository meetingRecordingRepository,
-      MeetingRecordingConverter meetingRecordingConverter, MeetingRecordingService meetingRecordingService) {
+      MeetingRecordingConverter meetingRecordingConverter, MeetingRecordingService meetingRecordingService,
+      AuditLogService auditLogService) {
     this.meetingRecordingRepository = meetingRecordingRepository;
     this.meetingRecordingConverter = meetingRecordingConverter;
     this.meetingRecordingService = meetingRecordingService;
+    this.auditLogService = auditLogService;
   }
 
   @Override
@@ -40,12 +46,8 @@ public class AdminMeetingRecordingServiceImpl implements AdminMeetingRecordingSe
       AdminMeetingRecordingFindDto query, Pageable pageable) {
     Page<MeetingRecordingEntity> pageResult = this.meetingRecordingRepository
         .findAll(this.meetingRecordingRepository.hasCriteria(query), pageable);
-    return ResponseDto.success(ResponseSpecification.<MeetingRecordingResponseDto>builder()
-        .page(pageResult.getNumber())
-        .size(pageResult.getSize())
-        .totalPages(pageResult.getTotalPages())
-        .items(pageResult.getContent().stream().map(this.meetingRecordingConverter::toResponseDto).toList())
-        .build());
+    return ResponseDto.success(ResponseSpecification.of(pageResult,
+        pageResult.getContent().stream().map(this.meetingRecordingConverter::toResponseDto).toList()));
   }
 
   @Override
@@ -73,6 +75,8 @@ public class AdminMeetingRecordingServiceImpl implements AdminMeetingRecordingSe
       return ResponseDto.conflict(List.of(MeetingErrorCode.RECORDING_NOT_READY));
     }
     this.meetingRecordingService.delete(recording);
+    this.auditLogService.recordDone(AuditActionEnum.DELETE, AuditTargetEnum.MEETING_RECORDING, id,
+        recording.getFileName(), null);
     return ResponseDto.success(null);
   }
 }

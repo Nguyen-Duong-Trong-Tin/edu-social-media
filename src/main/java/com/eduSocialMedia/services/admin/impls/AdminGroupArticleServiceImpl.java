@@ -16,23 +16,33 @@ import com.eduSocialMedia.dtos.groupArticles.GroupArticleCreateDto;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleFindDto;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleResponseDto;
 import com.eduSocialMedia.dtos.groupArticles.GroupArticleUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.GroupArticleRepository;
 import com.eduSocialMedia.repositories.GroupRepository;
 import com.eduSocialMedia.repositories.entities.GroupArticleEntity;
 import com.eduSocialMedia.repositories.entities.GroupEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminGroupArticleService;
+import com.eduSocialMedia.utils.AdminDeletionUtil;
+import com.eduSocialMedia.utils.AuditChanges;
 
 @Service("adminGroupArticleServiceImpl")
 public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
   private final GroupArticleConverter groupArticleConverter;
   private final GroupArticleRepository groupArticleRepository;
   private final GroupRepository groupRepository;
+  private final AuditLogService auditLogService;
+  private final AdminDeletionUtil adminDeletionUtil;
 
-  AdminGroupArticleServiceImpl(GroupArticleConverter groupArticleConverter, GroupArticleRepository groupArticleRepository,
-      GroupRepository groupRepository) {
+  AdminGroupArticleServiceImpl(GroupArticleConverter groupArticleConverter,
+      GroupArticleRepository groupArticleRepository, GroupRepository groupRepository, AuditLogService auditLogService,
+      AdminDeletionUtil adminDeletionUtil) {
     this.groupArticleConverter = groupArticleConverter;
     this.groupArticleRepository = groupArticleRepository;
     this.groupRepository = groupRepository;
+    this.auditLogService = auditLogService;
+    this.adminDeletionUtil = adminDeletionUtil;
   }
 
   private String generateSlug(String name) {
@@ -75,6 +85,8 @@ public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
     groupArticleEntity.setSlug(generateUniqueSlug(createDto.getName()));
 
     groupArticleEntity = this.groupArticleRepository.save(groupArticleEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.GROUP_ARTICLE, groupArticleEntity.getId(),
+        groupArticleEntity.getName(), null);
 
     GroupArticleResponseDto responseDto = this.groupArticleConverter.toGroupArticleResponseDto(groupArticleEntity);
     return ResponseDto.created(responseDto);
@@ -87,6 +99,7 @@ public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
     if (groupArticleEntity == null) {
       return ResponseDto.notFound("Group article not found");
     }
+    AuditChanges changes = AuditChanges.between(updateDto, groupArticleEntity);
 
     if (updateDto.getName() != null && !updateDto.getName().trim().isEmpty()
         && !updateDto.getName().equals(groupArticleEntity.getName())) {
@@ -104,6 +117,9 @@ public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
     this.groupArticleConverter.copyToGroupArticleEntity(updateDto, groupArticleEntity);
 
     groupArticleEntity = this.groupArticleRepository.save(groupArticleEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.GROUP_ARTICLE, groupArticleEntity.getId(),
+        groupArticleEntity.getName(),
+        changes);
 
     GroupArticleResponseDto responseDto = this.groupArticleConverter.toGroupArticleResponseDto(groupArticleEntity);
     return ResponseDto.success(responseDto);
@@ -117,8 +133,10 @@ public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
       return ResponseDto.notFound("Group article not found");
     }
 
-    groupArticleEntity.setIsDeleted(true);
+    this.adminDeletionUtil.markDeleted(groupArticleEntity);
     this.groupArticleRepository.save(groupArticleEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.GROUP_ARTICLE, groupArticleEntity.getId(),
+        groupArticleEntity.getName(), null);
 
     return ResponseDto.success(null);
   }
@@ -130,23 +148,11 @@ public class AdminGroupArticleServiceImpl implements AdminGroupArticleService {
     Specification<GroupArticleEntity> spec = this.groupArticleRepository.hasCriteria(query);
     Page<GroupArticleEntity> pageResult = this.groupArticleRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<GroupArticleEntity> items = pageResult.getContent();
 
     List<GroupArticleResponseDto> responseDtos = items.stream()
         .map(item -> this.groupArticleConverter.toGroupArticleResponseDto(item)).toList();
-
-    ResponseSpecification<GroupArticleResponseDto> specResult = ResponseSpecification
-        .<GroupArticleResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

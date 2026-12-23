@@ -128,23 +128,11 @@ public class ClientGroupServiceImpl implements ClientGroupService {
     Specification<GroupEntity> spec = this.groupRepository.hasCriteria(query);
     Page<GroupEntity> groupPage = this.groupRepository.findAll(spec, pageable);
 
-    int page = groupPage.getNumber();
-    int size = groupPage.getSize();
-    int totalPages = groupPage.getTotalPages();
     List<GroupEntity> items = groupPage.getContent();
 
     List<GroupResponseDto> responseDtos = items.stream()
         .map(item -> this.groupConverter.toGroupResponseDto(item)).toList();
-
-    ResponseSpecification<GroupResponseDto> specResult = ResponseSpecification
-        .<GroupResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(groupPage, responseDtos));
   }
 
   @Override

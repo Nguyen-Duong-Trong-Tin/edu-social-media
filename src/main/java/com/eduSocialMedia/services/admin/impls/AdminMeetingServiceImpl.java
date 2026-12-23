@@ -24,6 +24,8 @@ import com.eduSocialMedia.dtos.meetings.AdminMeetingMessageResponseDto;
 import com.eduSocialMedia.dtos.meetings.AdminMeetingResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingAttendanceResponseDto;
 import com.eduSocialMedia.dtos.meetings.MeetingStatsResponseDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.enums.MeetingParticipantRoleEnum;
 import com.eduSocialMedia.repositories.MeetingAttendanceRepository;
 import com.eduSocialMedia.repositories.MeetingMessageRepository;
@@ -38,6 +40,7 @@ import com.eduSocialMedia.repositories.entities.MeetingEntity;
 import com.eduSocialMedia.repositories.entities.MeetingMessageEntity;
 import com.eduSocialMedia.repositories.entities.MeetingSessionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.MeetingAttendanceReportService;
 import com.eduSocialMedia.services.MeetingDeletionService;
 import com.eduSocialMedia.services.MeetingSessionLifecycleService;
@@ -59,13 +62,14 @@ public class AdminMeetingServiceImpl implements AdminMeetingService {
   private final MeetingSessionLifecycleService meetingSessionLifecycleService;
   private final MeetingDeletionService meetingDeletionService;
   private final MeetingTimeUtil meetingTimeUtil;
+  private final AuditLogService auditLogService;
 
   AdminMeetingServiceImpl(MeetingConverter meetingConverter, MeetingRepository meetingRepository,
       MeetingSessionRepository meetingSessionRepository, MeetingParticipantRepository meetingParticipantRepository,
       MeetingAttendanceRepository meetingAttendanceRepository, MeetingMessageRepository meetingMessageRepository,
       MeetingRecordingRepository meetingRecordingRepository, MeetingAttendanceReportService reportService,
       MeetingSessionLifecycleService meetingSessionLifecycleService, MeetingDeletionService meetingDeletionService,
-      MeetingTimeUtil meetingTimeUtil) {
+      MeetingTimeUtil meetingTimeUtil, AuditLogService auditLogService) {
     this.meetingConverter = meetingConverter;
     this.meetingRepository = meetingRepository;
     this.meetingSessionRepository = meetingSessionRepository;
@@ -77,6 +81,7 @@ public class AdminMeetingServiceImpl implements AdminMeetingService {
     this.meetingSessionLifecycleService = meetingSessionLifecycleService;
     this.meetingDeletionService = meetingDeletionService;
     this.meetingTimeUtil = meetingTimeUtil;
+    this.auditLogService = auditLogService;
   }
 
   @Override
@@ -85,12 +90,7 @@ public class AdminMeetingServiceImpl implements AdminMeetingService {
       Pageable pageable) {
     Page<MeetingEntity> pageResult = this.meetingRepository.findAll(this.meetingRepository.hasAdminCriteria(query),
         pageable);
-    return ResponseDto.success(ResponseSpecification.<AdminMeetingResponseDto>builder()
-        .page(pageResult.getNumber())
-        .size(pageResult.getSize())
-        .totalPages(pageResult.getTotalPages())
-        .items(toDtos(pageResult.getContent()))
-        .build());
+    return ResponseDto.success(ResponseSpecification.of(pageResult, toDtos(pageResult.getContent())));
   }
 
   @Override
@@ -177,6 +177,7 @@ public class AdminMeetingServiceImpl implements AdminMeetingService {
     if (!this.meetingSessionLifecycleService.endActiveSession(meeting)) {
       return ResponseDto.conflict(List.of(MeetingErrorCode.MEETING_NOT_LIVE));
     }
+    this.auditLogService.recordDone(AuditActionEnum.END_MEETING, AuditTargetEnum.MEETING, id, meeting.getTitle(), null);
     return ResponseDto.success(null);
   }
 
@@ -188,6 +189,7 @@ public class AdminMeetingServiceImpl implements AdminMeetingService {
       return ResponseDto.notFound("Meeting not found");
     }
     this.meetingDeletionService.delete(meeting);
+    this.auditLogService.recordDone(AuditActionEnum.DELETE, AuditTargetEnum.MEETING, id, meeting.getTitle(), null);
     return ResponseDto.success(null);
   }
 

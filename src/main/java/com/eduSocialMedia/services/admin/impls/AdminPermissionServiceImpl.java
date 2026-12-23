@@ -86,21 +86,12 @@ public class AdminPermissionServiceImpl implements AdminPermissionService {
 
     Page<PermissionEntity> permissionPage = this.permissionRepository.findAll(permissionSpec, pageable);
 
-    int page = permissionPage.getNumber();
-    int size = permissionPage.getSize();
-    int totalPages = permissionPage.getTotalPages();
     List<PermissionEntity> items = permissionPage.getContent();
 
     List<PermissionResponseDto> permissionResponseDtos = items.stream()
         .map(item -> this.permissionConverter.toPermissionResponseDto(item)).toList();
-    ResponseSpecification<PermissionResponseDto> permissionResponseSpecification = ResponseSpecification
-        .<PermissionResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(permissionResponseDtos)
-        .build();
-    return ResponseDto.success(permissionResponseSpecification);
+
+    return ResponseDto.success(ResponseSpecification.of(permissionPage, permissionResponseDtos));
   }
 
   @Override

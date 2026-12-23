@@ -2,6 +2,7 @@ package com.eduSocialMedia.utils;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -26,6 +27,11 @@ public class QueryUtil {
   /** For queries with an order of their own: drops the requested sort, and limits the page size to 50. */
   public static Pageable unsorted(Pageable pageable) {
     return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE));
+  }
+
+  /** Like unsorted, for queries whose order is always the same. */
+  public static Pageable sorted(Pageable pageable, Sort sort) {
+    return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE), sort);
   }
 
   // Makes %, _ and the escape character itself match literally

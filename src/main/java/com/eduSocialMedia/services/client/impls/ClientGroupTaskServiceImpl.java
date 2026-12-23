@@ -112,23 +112,11 @@ public class ClientGroupTaskServiceImpl implements ClientGroupTaskService {
     Specification<GroupTaskEntity> spec = this.groupTaskRepository.hasCriteria(query);
     Page<GroupTaskEntity> pageResult = this.groupTaskRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<GroupTaskEntity> items = pageResult.getContent();
 
     List<GroupTaskResponseDto> responseDtos = items.stream()
         .map(item -> this.groupTaskConverter.toGroupTaskResponseDto(item)).toList();
-
-    ResponseSpecification<GroupTaskResponseDto> specResult = ResponseSpecification
-        .<GroupTaskResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

@@ -18,11 +18,15 @@ import com.eduSocialMedia.dtos.accounts.AccountCreateDto;
 import com.eduSocialMedia.dtos.accounts.AccountFindDto;
 import com.eduSocialMedia.dtos.accounts.AccountResponseDto;
 import com.eduSocialMedia.dtos.accounts.AccountUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.repositories.AccountRepository;
 import com.eduSocialMedia.repositories.RoleRepository;
 import com.eduSocialMedia.repositories.entities.AccountEntity;
 import com.eduSocialMedia.repositories.entities.RoleEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminAccountService;
+import com.eduSocialMedia.utils.AuditChanges;
 import com.eduSocialMedia.utils.PermissionUtil;
 import com.eduSocialMedia.utils.SecurityUtil;
 import com.eduSocialMedia.utils.TokenVersionUtil;
@@ -36,10 +40,11 @@ public class AdminAccountServiceImpl implements AdminAccountService {
   private final TokenVersionUtil tokenVersionUtil;
   private final PermissionUtil permissionUtil;
   private final SecurityUtil securityUtil;
+  private final AuditLogService auditLogService;
 
   AdminAccountServiceImpl(AccountConverter accountConverter, AccountRepository accountRepository,
       RoleRepository roleRepository, PasswordEncoder passwordEncoder, TokenVersionUtil tokenVersionUtil,
-      PermissionUtil permissionUtil, SecurityUtil securityUtil) {
+      PermissionUtil permissionUtil, SecurityUtil securityUtil, AuditLogService auditLogService) {
     this.accountConverter = accountConverter;
     this.accountRepository = accountRepository;
     this.roleRepository = roleRepository;
@@ -47,6 +52,7 @@ public class AdminAccountServiceImpl implements AdminAccountService {
     this.tokenVersionUtil = tokenVersionUtil;
     this.permissionUtil = permissionUtil;
     this.securityUtil = securityUtil;
+    this.auditLogService = auditLogService;
   }
 
   @Override
@@ -72,6 +78,8 @@ public class AdminAccountServiceImpl implements AdminAccountService {
     accountEntity.setRole(roleEntity);
 
     accountEntity = this.accountRepository.save(accountEntity);
+    this.auditLogService.record(AuditActionEnum.CREATE, AuditTargetEnum.ACCOUNT, accountEntity.getId(),
+        accountEntity.getFullName(), roleEntity.getName());
 
     AccountResponseDto accountResponseDto = this.accountConverter.toAccountResponseDto(accountEntity);
     return ResponseDto.created(accountResponseDto);
@@ -89,6 +97,8 @@ public class AdminAccountServiceImpl implements AdminAccountService {
       return ResponseDto.forbidden(List.of("You cannot edit an account with permissions you do not have"));
     }
 
+    AuditChanges changes = AuditChanges.between(accountUpdateDto, accountEntity);
+    String oldRoleName = accountEntity.getRole().getName();
     boolean roleChanged = accountUpdateDto.getRoleId() != null
         && !accountUpdateDto.getRoleId().equals(accountEntity.getRole().getId());
     if (roleChanged) {
@@ -115,6 +125,11 @@ public class AdminAccountServiceImpl implements AdminAccountService {
       // Existing tokens were issued under the old role: force a new login and drop cached permissions
       this.tokenVersionUtil.revokeTokens(accountEntity);
       this.permissionUtil.evictAccount(accountEntity.getUserName());
+      this.auditLogService.record(AuditActionEnum.CHANGE_ROLE, AuditTargetEnum.ACCOUNT, accountEntity.getId(),
+          accountEntity.getFullName(), oldRoleName + " → " + accountEntity.getRole().getName());
+    } else {
+      this.auditLogService.recordUpdate(AuditTargetEnum.ACCOUNT, accountEntity.getId(), accountEntity.getFullName(),
+          changes);
     }
 
     AccountResponseDto accountResponseDto = this.accountConverter.toAccountResponseDto(accountEntity);
@@ -135,6 +150,8 @@ public class AdminAccountServiceImpl implements AdminAccountService {
 
     accountEntity.setIsDeleted(true);
     this.tokenVersionUtil.revokeTokens(accountEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.ACCOUNT, accountEntity.getId(),
+        accountEntity.getFullName(), null);
 
     return ResponseDto.success(null);
   }
@@ -147,21 +164,12 @@ public class AdminAccountServiceImpl implements AdminAccountService {
 
     Page<AccountEntity> accountPage = this.accountRepository.findAll(accountSpec, pageable);
 
-    int page = accountPage.getNumber();
-    int size = accountPage.getSize();
-    int totalPages = accountPage.getTotalPages();
     List<AccountEntity> items = accountPage.getContent();
 
     List<AccountResponseDto> accountResponseDtos = items.stream()
         .map(item -> this.accountConverter.toAccountResponseDto(item)).toList();
-    ResponseSpecification<AccountResponseDto> accountResponseSpecification = ResponseSpecification
-        .<AccountResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(accountResponseDtos)
-        .build();
-    return ResponseDto.success(accountResponseSpecification);
+
+    return ResponseDto.success(ResponseSpecification.of(accountPage, accountResponseDtos));
   }
 
   @Override

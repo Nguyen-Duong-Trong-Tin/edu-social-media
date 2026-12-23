@@ -17,6 +17,8 @@ import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionCreateDto
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionFindDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionResponseDto;
 import com.eduSocialMedia.dtos.groupTaskSubmissions.GroupTaskSubmissionUpdateDto;
+import com.eduSocialMedia.enums.AuditActionEnum;
+import com.eduSocialMedia.enums.AuditTargetEnum;
 import com.eduSocialMedia.enums.GroupTaskSubmissionStatusEnum;
 import com.eduSocialMedia.repositories.GroupTaskRepository;
 import com.eduSocialMedia.repositories.GroupTaskSubmissionRepository;
@@ -24,7 +26,9 @@ import com.eduSocialMedia.repositories.UserRepository;
 import com.eduSocialMedia.repositories.entities.GroupTaskEntity;
 import com.eduSocialMedia.repositories.entities.GroupTaskSubmissionEntity;
 import com.eduSocialMedia.repositories.entities.UserEntity;
+import com.eduSocialMedia.services.AuditLogService;
 import com.eduSocialMedia.services.admin.AdminGroupTaskSubmissionService;
+import com.eduSocialMedia.utils.AuditChanges;
 
 @Service
 public class AdminGroupTaskSubmissionServiceImpl implements AdminGroupTaskSubmissionService {
@@ -32,14 +36,16 @@ public class AdminGroupTaskSubmissionServiceImpl implements AdminGroupTaskSubmis
   private final GroupTaskSubmissionRepository groupTaskSubmissionRepository;
   private final GroupTaskRepository groupTaskRepository;
   private final UserRepository userRepository;
+  private final AuditLogService auditLogService;
 
   AdminGroupTaskSubmissionServiceImpl(GroupTaskSubmissionConverter groupTaskSubmissionConverter,
       GroupTaskSubmissionRepository groupTaskSubmissionRepository, GroupTaskRepository groupTaskRepository,
-      UserRepository userRepository) {
+      UserRepository userRepository, AuditLogService auditLogService) {
     this.groupTaskSubmissionConverter = groupTaskSubmissionConverter;
     this.groupTaskSubmissionRepository = groupTaskSubmissionRepository;
     this.groupTaskRepository = groupTaskRepository;
     this.userRepository = userRepository;
+    this.auditLogService = auditLogService;
   }
 
   private String generateSlug(String name) {
@@ -113,6 +119,7 @@ public class AdminGroupTaskSubmissionServiceImpl implements AdminGroupTaskSubmis
     if (groupTaskSubmissionEntity == null) {
       return ResponseDto.notFound("Group task submission not found");
     }
+    AuditChanges changes = AuditChanges.between(updateDto, groupTaskSubmissionEntity);
 
     // Checked before touching the entity: changes to it would be committed even when an error is returned
     Long targetTaskId = updateDto.getGroupTaskId() != null ? updateDto.getGroupTaskId()
@@ -151,6 +158,8 @@ public class AdminGroupTaskSubmissionServiceImpl implements AdminGroupTaskSubmis
     this.groupTaskSubmissionConverter.copyToGroupTaskSubmissionEntity(updateDto, groupTaskSubmissionEntity);
 
     groupTaskSubmissionEntity = this.groupTaskSubmissionRepository.save(groupTaskSubmissionEntity);
+    this.auditLogService.recordUpdate(AuditTargetEnum.GROUP_TASK_SUBMISSION, groupTaskSubmissionEntity.getId(),
+        groupTaskSubmissionEntity.getName(), changes);
 
     GroupTaskSubmissionResponseDto responseDto = this.groupTaskSubmissionConverter
         .toGroupTaskSubmissionResponseDto(groupTaskSubmissionEntity);
@@ -168,6 +177,9 @@ public class AdminGroupTaskSubmissionServiceImpl implements AdminGroupTaskSubmis
 
     groupTaskSubmissionEntity.setIsDeleted(true);
     this.groupTaskSubmissionRepository.save(groupTaskSubmissionEntity);
+    this.auditLogService.record(AuditActionEnum.DELETE, AuditTargetEnum.GROUP_TASK_SUBMISSION,
+        groupTaskSubmissionEntity.getId(),
+        groupTaskSubmissionEntity.getName(), null);
 
     return ResponseDto.success(null);
   }
@@ -179,23 +191,11 @@ public class AdminGroupTaskSubmissionServiceImpl implements AdminGroupTaskSubmis
     Specification<GroupTaskSubmissionEntity> spec = this.groupTaskSubmissionRepository.hasCriteria(query);
     Page<GroupTaskSubmissionEntity> pageResult = this.groupTaskSubmissionRepository.findAll(spec, pageable);
 
-    int page = pageResult.getNumber();
-    int size = pageResult.getSize();
-    int totalPages = pageResult.getTotalPages();
     List<GroupTaskSubmissionEntity> items = pageResult.getContent();
 
     List<GroupTaskSubmissionResponseDto> responseDtos = items.stream()
         .map(item -> this.groupTaskSubmissionConverter.toGroupTaskSubmissionResponseDto(item)).toList();
-
-    ResponseSpecification<GroupTaskSubmissionResponseDto> specResult = ResponseSpecification
-        .<GroupTaskSubmissionResponseDto>builder()
-        .page(page)
-        .size(size)
-        .totalPages(totalPages)
-        .items(responseDtos)
-        .build();
-
-    return ResponseDto.success(specResult);
+    return ResponseDto.success(ResponseSpecification.of(pageResult, responseDtos));
   }
 
   @Override

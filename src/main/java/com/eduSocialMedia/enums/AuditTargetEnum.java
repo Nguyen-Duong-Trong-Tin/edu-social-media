@@ -1,0 +1,19 @@
+package com.eduSocialMedia.enums;
+
+public enum AuditTargetEnum {
+  USER,
+  ACCOUNT,
+  ROLE,
+  GROUP,
+  GROUP_TOPIC,
+  GROUP_MEMBER,
+  GROUP_ARTICLE,
+  GROUP_TASK,
+  GROUP_TASK_SUBMISSION,
+  USER_ARTICLE,
+  CHAT_ROOM,
+  CHAT_MESSAGE,
+  MEETING,
+  MEETING_RECORDING,
+  ANNOUNCEMENT
+}

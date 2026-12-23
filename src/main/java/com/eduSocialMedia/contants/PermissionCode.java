@@ -52,6 +52,11 @@ public final class PermissionCode {
   public static final String EDIT_SIDEBAR_LINKS = "PERM_EDIT_SIDEBAR_LINKS";
   public static final String DELETE_SIDEBAR_LINKS = "PERM_DELETE_SIDEBAR_LINKS";
 
+  public static final String LOCK_USERS = "PERM_LOCK_USERS";
+  public static final String VIEW_AUDIT_LOGS = "PERM_VIEW_AUDIT_LOGS";
+  public static final String RESTORE_DATA = "PERM_RESTORE_DATA";
+  public static final String EXPORT_DATA = "PERM_EXPORT_DATA";
+
   private PermissionCode() {
   }
 }
