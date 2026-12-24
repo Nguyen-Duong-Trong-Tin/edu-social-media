@@ -1,5 +1,5 @@
 # Máy backend cho PRODUCTION: backend, Nginx (TLS), PostgreSQL (tuỳ chọn). Chạy trên Linux.
-# Hướng dẫn: docs/DEPLOY_ORACLE.md. Chỉ chạy 1 bản backend (docs/meet/RUNBOOK.md mục 1).
+# Hướng dẫn: docs/DEPLOY_VPS.md (VPS thường) hoặc docs/DEPLOY_ORACLE.md. Chỉ chạy 1 bản backend (docs/meet/RUNBOOK.md mục 1).
 name: edu-api
 
 x-logging: &logging
@@ -16,7 +16,7 @@ services:
         format: raw # giữ nguyên ký tự $ trong mật khẩu; đừng đặt giá trị trong dấu nháy
     ports:
       - "127.0.0.1:8081:8081" # chỉ Nginx vào được, không mở ra internet
-    mem_limit: 2g
+    mem_limit: "${BACKEND_MEMORY:-1200m}" # vừa máy 2 GB; Java dùng tối đa 60% số này làm heap
     stop_grace_period: 40s
     depends_on:
       postgres:
