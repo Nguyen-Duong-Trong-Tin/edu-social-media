@@ -1,5 +1,5 @@
 # Máy backend cho PRODUCTION: backend, Nginx (TLS), PostgreSQL (tuỳ chọn). Chạy trên Linux.
-# Hướng dẫn: docs/DEPLOY_VPS.md (VPS thường) hoặc docs/DEPLOY_ORACLE.md. Chỉ chạy 1 bản backend (docs/meet/RUNBOOK.md mục 1).
+# Hướng dẫn: docs/DEPLOY_VPS.md. Chỉ chạy 1 bản backend (docs/meet/RUNBOOK.md mục 1).
 name: edu-api
 
 x-logging: &logging
